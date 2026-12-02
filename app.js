@@ -224,7 +224,7 @@ function filmTile(m, span, cine) {
 }
 const embedURL = (key, sound) => {
   const [k, id, st] = key.split(':');
-  if (k === 'y') return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=${sound ? 0 : 1}&loop=1&playlist=${id}&controls=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&disablekb=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}${st ? '&start=' + st : ''}`;
+  if (k === 'y') return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=${sound ? 0 : 1}&loop=1&playlist=${id}&controls=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&cc_load_policy=0&disablekb=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}${st ? '&start=' + st : ''}`;
   return `https://player.vimeo.com/video/${id}?autoplay=1&loop=1&muted=${sound ? 0 : 1}&controls=0&title=0&byline=0&portrait=0&dnt=1&playsinline=1`;
 };
 function caseHTML(ri, ci) {
@@ -337,7 +337,7 @@ function mountFilm(el, sound) {
   f.onload = () => setTimeout(() => { el.classList.add('live'); if (el.classList.contains('sound')) ytCmd(f, true); }, 600); el.appendChild(f); return f;
 }
 const ytPost = (f, func, args = []) => { try { f.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*'); } catch (_) {} };
-function ytCmd(f, on) { if (on) { ytPost(f, 'unMute'); ytPost(f, 'setVolume', [100]); ytPost(f, 'playVideo'); } else ytPost(f, 'mute'); }
+function ytCmd(f, on) { if (on) { ytPost(f, 'unMute'); ytPost(f, 'setVolume', [100]); ytPost(f, 'playVideo'); } else ytPost(f, 'mute'); ytPost(f, 'unloadModule', ['captions']); ytPost(f, 'unloadModule', ['cc']); }
 function soundUI(el, on) { const b = el.querySelector('.snd'); if (!b) return; b.setAttribute('aria-pressed', on); b.querySelector('span').textContent = on ? 'Sound off' : 'Sound on'; }
 function setSound(el, on) {
   el.classList.toggle('sound', on); soundUI(el, on);
@@ -445,7 +445,7 @@ $('#theme').onclick = () => { manual = true; app.dataset.theme = app.dataset.the
 clock(); setInterval(clock, 30000);
 
 /* boot */
-addEventListener('resize', render);
+addEventListener('resize', () => { render(); if (!cs.hidden && open) { cs.classList.add('instant'); clipTo({ top: 0, left: 0, right: innerWidth, bottom: innerHeight }, 0); void cs.offsetWidth; cs.classList.remove('instant'); } });
 pos = -1.4; target = 0; render(); kick();
 if (isTab()) $('#hintT').textContent = 'Swipe up for the back cover';
 // teach the swipe once: nudge the record and show the hint
