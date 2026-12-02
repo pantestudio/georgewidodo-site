@@ -163,7 +163,7 @@ const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
 function goTo(i) { unflip(); const c = Math.round(pos); target = c + wrap(i - c); kick(); }
 function step(n) { unflip(); target = Math.round(target) + n; kick(); }
 function onCurrent(i) {
-  const r = R[i]; if (window.__setAmb && !wallMQ.matches) window.__setAmb(i);
+  const r = R[i]; if (window.__radio && cs.hidden) window.__radio.tune(i); if (window.__setAmb && !wallMQ.matches) window.__setAmb(i);
   $('#nowK').textContent = r.role;
   $('#nowName').textContent = r.brand; $('#nowSub').textContent = r.sub;
   const now = $('#now'); now.classList.remove('sw'); void now.offsetWidth; now.classList.add('sw');
@@ -313,6 +313,7 @@ function paint(ri, ci) {
   zine.innerHTML = caseHTML(ri, ci);
   tidy(zine);
   if (window.__neon) window.__neon();
+  radio.tune(ri);
   scroller.scrollTop = 0;
   watchLoops();
   location.hash = c.id;
@@ -341,7 +342,7 @@ function closeCase() {
   if (cs.hidden) return;
   const ri = open ? open.ri : cur; const tgt = wallMQ.matches ? $('.cov', recs[ri]) : $('.front', sleeves[ri]);
   clipTo(tgt.getBoundingClientRect(), 4);
-  pauseLoops(); app.dataset.view = 'crate';
+  pauseLoops(); app.dataset.view = 'crate'; radio.duck(false); radio.tune(cur);
   setTimeout(() => { cs.hidden = true; zine.innerHTML = ''; open = null; history.replaceState(null, '', location.pathname); document.querySelector('meta[name=theme-color]').content = '#0F0E0D'; }, 640);
 }
 function syncCrate(ri) { unflip(); if (cur !== ri) { pos = target = ri; render(); } }
@@ -367,7 +368,7 @@ function watchLoops() {
   fio = new IntersectionObserver(es => es.forEach(en => {
     const el = en.target; let f = el.querySelector('iframe');
     if (en.isIntersecting) { if (blocked || f || el.classList.contains('still')) return; if (vimeoOK === false && el.dataset.live[0] === 'v') return stillFilm(el); mountFilm(el, false); }
-    else if (f) { f.remove(); el.classList.remove('live', 'sound'); soundUI(el, false); }
+    else if (f) { const had = el.classList.contains('sound'); f.remove(); el.classList.remove('live', 'sound'); soundUI(el, false); if (had) radio.duck(!!zine.querySelector('.m.film.sound')); }
   }), { root: scroller, rootMargin: '150px 0px' });
   zine.querySelectorAll('[data-live]').forEach(el => { if (vimeoOK === false && el.dataset.live[0] === 'v') stillFilm(el); fio.observe(el); });
 }
@@ -387,7 +388,7 @@ function setSound(el, on) {
   if (!f) { mountFilm(el, on); return; }
   ytCmd(f, on);
 }
-function toggleSound(el) { const on = !el.classList.contains('sound'); zine.querySelectorAll('.m.film.sound').forEach(x => { if (x !== el) setSound(x, false); }); setSound(el, on); }
+function toggleSound(el) { const on = !el.classList.contains('sound'); zine.querySelectorAll('.m.film.sound').forEach(x => { if (x !== el) setSound(x, false); }); setSound(el, on); radio.duck(!!zine.querySelector('.m.film.sound')); }
 
 /* clicks inside the case */
 cs.addEventListener('click', e => {
@@ -515,6 +516,46 @@ wallMQ.addEventListener('change', () => setAmb(wallMQ.matches || cur < 0 ? AMB0 
 $('#shelves').addEventListener('pointerover', e => { const b = e.target.closest('.rec'); if (b) setAmb(PAL[+b.dataset.i % PAL.length]); });
 $('#shelves').addEventListener('pointerleave', () => setAmb(AMB0));
 
+/* ======================================================= GW RADIO
+   A quiet station per record: CC0 tracks by HoliznaCC0, streamed from the Free Music Archive.
+   Starts on the first tap (browsers block sound before that), crossfades as you move between
+   projects, ducks when a film's sound is on, and remembers if you muted it. */
+const FMA = 'https://files.freemusicarchive.org/storage-freemusicarchive-org/tracks/';
+const RADIO = [
+  ['Fire Place', 'qUQGTyL3bMTaIVqsuZ3dUS2u2ep2ZmVr86sWwZ0j'], ['Spring At Last', 'b0wvuRWG2uKSphPOe6tm0WdUzgyEwB9LMTjeVGie'],
+  ['Sense Of Purpose', '4CDzyuvIsN3ewnoz7fj8aVy3UkqK5lcIDuuZlflA'], ['Hooptie With The Windows Down', 'St1iQIVKqpwhbOQztN0hdX0g3oF6uMZ6fUhBBnNd'],
+  ['Moving Forward', 'IdkCbTfdqqPvA5UK4myb5qLVuLFjX3JKUUuNxcZT'], ['Comfort Game 1', '662zS7xARjpO2oCvK0HLvb7GyHMVyiDCiUz39HfA'],
+  ['Love', 'fKKauEU14QQbWCLTx7vVsSqQ2ddeFeVC6r4WFXgA'], ['Sunny Afternoon', '4xpmnGFnZt7r0oFk8dtBZz851nJ8knIxI9oL9dfn']];
+const radio = (() => {
+  const VOL = .32, btn = $('#radio'), name = $('#radioT');
+  const decks = [new Audio(), new Audio()]; decks.forEach(a => { a.loop = true; a.preload = 'none'; a.volume = 0; a.crossOrigin = null; });
+  let live = 0, ch = -1, started = false, duck = false, muted = (() => { try { return localStorage.getItem('gwRadio') === 'off'; } catch (_) { return false; } })(), want = 0, tmr = 0;
+  const level = () => (muted || duck || !started) ? 0 : VOL;
+  function ramp(a, to, ms = 1400) {
+    const from = a.volume, t0 = performance.now(); cancelAnimationFrame(a._r);
+    const st = t => { const k = Math.min(1, (t - t0) / ms); a.volume = Math.max(0, Math.min(1, from + (to - from) * k)); if (k < 1) a._r = requestAnimationFrame(st); else if (to === 0) a.pause(); };
+    if (to > 0 && a.paused) a.play().catch(() => {}); a._r = requestAnimationFrame(st);
+  }
+  function tune(i) {
+    i = ((i % RADIO.length) + RADIO.length) % RADIO.length; want = i;
+    clearTimeout(tmr); tmr = setTimeout(() => {
+      if (want === ch) return; ch = want;
+      const out = decks[live], inn = decks[live ^ 1]; live ^= 1;
+      inn.src = FMA + RADIO[ch][1] + '.mp3'; inn.currentTime = 0; inn.volume = 0;
+      ramp(out, 0); if (level() > 0) ramp(inn, level());
+      name.textContent = RADIO[ch][0]; btn.title = `GW Radio · ${RADIO[ch][0]} · HoliznaCC0 (CC0)`;
+    }, started ? 650 : 0);
+  }
+  function paint() { btn.classList.toggle('on', started && !muted); btn.setAttribute('aria-pressed', String(!muted && started)); btn.setAttribute('aria-label', muted || !started ? 'Turn GW Radio on' : 'Mute GW Radio'); }
+  function apply() { ramp(decks[live], level(), 700); paint(); }
+  btn.addEventListener('click', e => { e.stopPropagation(); if (!started) { started = true; muted = false; } else muted = !muted; try { localStorage.setItem('gwRadio', muted ? 'off' : 'on'); } catch (_) {} apply(); });
+  const first = () => { if (started || muted) return; started = true; apply(); };
+  addEventListener('pointerdown', first, { once: true, capture: true }); addEventListener('keydown', first, { once: true, capture: true });
+  paint();
+  return { tune, duck(on) { duck = on; apply(); } };
+})();
+window.__radio = radio; radio.tune(cur < 0 ? 0 : cur);
+
 /* ======================================================= GW RECORDS (logo)
    DVD-style GW over a spinning disc in the same colour. Its neon picks the
    project colour, pushed lighter or darker until it clears 3:1 contrast with
@@ -534,13 +575,16 @@ function neonFor(col, bg) {
 }
 window.__neon = () => {
   const ri = open ? open.ri : (cur < 0 ? 0 : cur), base = R[ri].color;
-  const pl = $('#pillLogo .gwr'); if (pl) pl.style.setProperty('--neon', neonFor(base, '#1C1A18'));
+  const pl = $('#pillLogo .gwr'), pn = neonFor(base, '#1C1A18'); if (pl) pl.style.setProperty('--neon', pn); app.style.setProperty('--neon-ui', pn);
   const ws = $('#wallSign .gwr'); if (ws) ws.style.setProperty('--neon', neonFor(window.__wallCol || '#FF3B2F', app.dataset.theme === 'day' ? '#EEE7DB' : '#120E0C'));
 };
 $('#shelves').addEventListener('pointerover', e => { const b = e.target.closest('.rec'); if (b) { window.__wallCol = R[+b.dataset.i].color; window.__neon(); } });
 $('#shelves').addEventListener('pointerleave', () => { window.__wallCol = null; window.__neon(); });
 new MutationObserver(() => window.__neon()).observe(app, { attributes: true, attributeFilter: ['data-theme'] });
 window.__neon();
+function syncLogo() { app.classList.toggle('signwall', wallMQ.matches && cs.hidden && $('#index').hidden && $('#about').hidden); }
+new MutationObserver(syncLogo).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['hidden'] });
+wallMQ.addEventListener('change', syncLogo); syncLogo();
 (() => {
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   let fly = null, src = null, auto = false, raf = 0, x = 0, y = 0, vx = 150, vy = 115, last = 0, hue = 0;
@@ -572,8 +616,14 @@ window.__neon();
     fly.addEventListener('click', land);
     raf = requestAnimationFrame(step);
   };
-  const visibleLogo = () => { const w = $('#wallSign .gwr'); return w && w.offsetWidth ? w : $('#pillLogo .gwr'); };
-  ['#wallSign', '#pillLogo'].forEach(sel => $(sel).addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); fly ? land() : launch($(sel + ' .gwr')); resetIdle(); }));
+  const visibleLogo = () => app.classList.contains('signwall') ? $('#wallSign .gwr') : $('#pillLogo .gwr');
+  const atHome = () => cs.hidden && $('#index').hidden && $('#about').hidden;
+  ['#wallSign', '#pillLogo'].forEach(sel => $(sel).addEventListener('click', e => {
+    e.preventDefault(); e.stopPropagation(); resetIdle();
+    if (fly) return land();
+    if (!atHome()) { $('#pill [data-go=crate]').click(); setTimeout(() => launch(visibleLogo()), 900); return; }
+    launch(visibleLogo());
+  }));
   let idle = 0;
   const resetIdle = () => { clearTimeout(idle); idle = setTimeout(() => { if (!document.hidden) launch(visibleLogo(), true); }, 120000); };
   ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => addEventListener(ev, e => { if (auto && fly && !(e.target.closest && e.target.closest('.fly'))) land(); resetIdle(); }, { passive: true, capture: true }));

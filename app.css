@@ -412,7 +412,7 @@ button:hover>.gwr .cd{animation-duration:.8s}
 .gwr-ghost{visibility:hidden}
 .wall-logo,.pill-logo{background:none;border:0;padding:0;cursor:pointer;color:inherit}
 .pill-logo{height:52px;min-width:0;padding:0 8px 0 10px!important;opacity:1!important;display:flex;align-items:center}
-@media (min-width:900px) and (min-height:600px){#app[data-view=crate] .pill-logo{display:none}}
+#app.signwall .pill-logo{display:none}
 
 /* ======================================================= case top bar: the whole index as thumbnails */
 .cbar{justify-content:center;padding:0}
@@ -554,3 +554,13 @@ button:hover>.gwr .cd{animation-duration:.8s}
 .boot-k b{font-weight:400;min-width:4ch;text-align:right}
 .boot-bar{display:block;width:min(220px,56vw);height:2px;background:rgba(243,239,230,.15);border-radius:2px;overflow:hidden}
 .boot-bar i{display:block;height:100%;background:#FF4A3D;box-shadow:0 0 10px #FF4A3D;transform:scaleX(0);transform-origin:0 50%;transition:transform .4s ease}
+
+/* GW Radio: four tiny bars in the pill */
+.radio{display:flex;align-items:flex-end;justify-content:center;gap:2px;width:44px;height:52px;padding:0 0 19px;color:var(--fg);opacity:.55;background:none;border:0;cursor:pointer}
+.radio i{display:block;width:2.5px;height:3px;border-radius:2px;background:currentColor;transition:height .3s}
+.radio.on{opacity:1;color:var(--neon-ui,#FF7A5C)}
+.radio.on i{animation:eq 1s ease-in-out infinite}
+.radio.on i:nth-child(2){animation-delay:-.4s}.radio.on i:nth-child(3){animation-delay:-.7s}.radio.on i:nth-child(4){animation-delay:-.2s}
+@keyframes eq{0%,100%{height:4px}50%{height:15px}}
+.radio:not(.on) i:nth-child(2){height:6px}.radio:not(.on) i:nth-child(3){height:4px}.radio:not(.on) i:nth-child(4){height:7px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
