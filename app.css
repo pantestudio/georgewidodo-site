@@ -336,7 +336,7 @@ svg{display:block}
 
 /* ================= DESKTOP WALL ================= */
 .wall{display:none}
-@media (min-width:900px), (orientation:landscape) and (max-height:540px) and (min-width:560px){
+@media (min-width:900px) and (min-height:600px){
   .home .crate,.home .acts,.home .now,.home .count,.home .brand{display:none}
   .home{background:var(--abase,#0D0A09)}
   .wall{--C:clamp(170px,min(19.5vw,calc((100svh - 385px) / 2)),380px);position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:min(2.6svh,30px);padding-top:max(22px,3svh);
@@ -412,7 +412,7 @@ button:hover>.gwr .cd{animation-duration:.8s}
 .gwr-ghost{visibility:hidden}
 .wall-logo,.pill-logo{background:none;border:0;padding:0;cursor:pointer;color:inherit}
 .pill-logo{height:52px;min-width:0;padding:0 8px 0 10px!important;opacity:1!important;display:flex;align-items:center}
-@media (min-width:900px),(orientation:landscape) and (max-height:540px) and (min-width:560px){#app[data-view=crate] .pill-logo{display:none}}
+@media (min-width:900px) and (min-height:600px){#app[data-view=crate] .pill-logo{display:none}}
 
 /* ======================================================= case top bar: the whole index as thumbnails */
 .cbar{justify-content:center;padding:0}
@@ -493,13 +493,30 @@ button:hover>.gwr .cd{animation-duration:.8s}
   .un-crate button,.un-crate img{width:150px}.un-crate img{height:150px}
 }
 
-/* ======================================================= tablet: the records line up left to right */
-@media (min-width:600px) and (max-width:899.98px){
-  #app{--S:min(46vw,40svh,420px)}
-  .stage{top:54%;perspective:1400px;perspective-origin:50% 40%}
-  .sl{transform-origin:50% 50%}
-  .floor{display:none}
-  .count{display:none}
+/* ======================================================= the fan (tablet + phone held sideways) */
+.edge{display:none}
+#app.fan{--S:min(36vw,40svh,380px)}
+#app.fan .crate{perspective:820px;perspective-origin:50% 38%}
+#app.fan .stage{top:53%;perspective:none;transform-style:preserve-3d;transform:var(--tilt,rotateX(-8deg))}
+#app.fan .sl{transform-origin:50% 50%}
+#app.fan .floor,#app.fan .count{display:none}
+#app.fan .sl .front{transform:translateZ(calc(var(--S) * .017))}
+#app.fan .sl .back{transform:rotateY(180deg) translateZ(calc(var(--S) * .017))}
+#app.fan .edge{display:flex;position:absolute;top:0;bottom:0;left:50%;width:calc(var(--S) * .034);margin-left:calc(var(--S) * -.017);background:linear-gradient(90deg,color-mix(in srgb,var(--sp) 70%,#000),var(--sp) 30% 70%,color-mix(in srgb,var(--sp) 70%,#000));
+  align-items:center;justify-content:center;overflow:hidden;border-radius:1px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+#app.fan .edge b{writing-mode:vertical-rl;transform:rotate(180deg);font-size:calc(var(--S) * .022);font-weight:800;font-stretch:80%;letter-spacing:.06em;text-transform:uppercase;color:var(--on);white-space:nowrap}
+#app.fan .edge.l{transform:rotateY(-90deg) translateZ(calc(var(--S) / 2))}
+#app.fan .edge.r{transform:rotateY(90deg) translateZ(calc(var(--S) / 2))}
+#app.fan .face{box-shadow:0 30px 40px -20px rgba(0,0,0,.6)}
+#app.fan .now{top:58px}
+@media (orientation:landscape) and (max-height:540px){
+  #app.fan{--S:min(46svh,26vw,280px)}
+  #app.fan .stage{top:50%}
+  #app.fan .now{top:46px;right:auto;max-width:40%}
+  #app.fan .now h1{font-size:clamp(24px,6.5svh,34px)}
+  #app.fan .now p,#app.fan .now-k{display:none}
+  #app.fan .acts{display:none}
+}
 }
 .upnext{margin-bottom:calc(-120px - env(safe-area-inset-bottom));padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 @media (min-width:900px){.upnext{margin-bottom:-140px;padding-bottom:170px}}

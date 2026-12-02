@@ -48,7 +48,7 @@ const sleeves = R.map((r, i) => {
   el.style.cssText = `--c:${r.color};--sp:${r.spine};--on:${r.on}`;
   const tracks = r.cases.map((c, j) => `<li><button data-case="${i}.${j}"><i>${c.vol || 'A' + (j + 1)}</i><b>${esc(c.title)}</b></button></li>`).join('');
   el.innerHTML = `<div class="flip">
-    <div class="face front"><img src="${r.cover}" alt="" draggable="false" ${i > 2 ? 'loading="lazy"' : ''}><div class="spine"><b>${esc(r.brand)}</b></div><i class="shade"></i></div>
+    <div class="face front"><img src="${r.cover}" alt="" draggable="false" ${i > 2 ? 'loading="lazy"' : ''}><div class="spine"><b>${esc(r.brand)}</b></div><i class="shade"></i></div><i class="edge l"><b>${esc(r.brand)}</b></i><i class="edge r"><b>${esc(r.brand)}</b></i>
     <div class="face back"><div class="bh"><span>Side A</span><span>${r.cases.length > 1 ? r.cases.length + ' volumes' : ''}</span></div>
       <h4>${esc(r.brand)}</h4><ol>${tracks}</ol>
       <div class="bf"><span>${esc(r.role)}<br>${esc(r.sub)}</span><button data-case="${i}.0">Open →</button></div></div>
@@ -59,7 +59,7 @@ const sleeves = R.map((r, i) => {
 stage.insertAdjacentHTML('beforeend', '<i class="floor"></i>');
 
 /* =============================================================== WALL (desktop) */
-const wallMQ = matchMedia('(min-width: 900px), (orientation: landscape) and (max-height: 540px) and (min-width: 560px)');
+const wallMQ = matchMedia('(min-width: 900px) and (min-height: 600px)');
 const recs = [];
 (() => {
   const rows = N > 4 ? [R.slice(0, Math.ceil(N / 2)), R.slice(Math.ceil(N / 2))] : [R];
@@ -77,17 +77,51 @@ const wrap = d => ((d + N / 2) % N + N) % N - N / 2;
 const S = () => stage.offsetWidth || 300;
 const tabMQ = matchMedia('(min-width: 600px)');
 const isTab = () => tabMQ.matches && !wallMQ.matches;
+const syncMode = () => app.classList.toggle('fan', isTab());
+syncMode(); tabMQ.addEventListener('change', () => { syncMode(); render(); }); wallMQ.addEventListener('change', () => { syncMode(); render(); });
+/* tilt: the phone's gyroscope (or the pointer) leans the whole rack */
+let tilt = { x: 0, y: 0, tx: 0, ty: 0, base: null, on: false };
+function tiltTick() {
+  tilt.x += (tilt.tx - tilt.x) * .08; tilt.y += (tilt.ty - tilt.y) * .08;
+  if (app.classList.contains('fan')) stage.style.setProperty('--tilt', `rotateX(${(-8 + tilt.y).toFixed(2)}deg) rotateY(${tilt.x.toFixed(2)}deg)`);
+  requestAnimationFrame(tiltTick);
+}
+requestAnimationFrame(tiltTick);
+function onOrient(e) {
+  if (e.beta == null) return; tilt.on = true;
+  const ang = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+  let lr = e.gamma, fb = e.beta;                              // portrait
+  if (ang === 90) { lr = e.beta; fb = -e.gamma; } else if (ang === -90 || ang === 270) { lr = -e.beta; fb = e.gamma; }
+  if (!tilt.base) tilt.base = { lr, fb };
+  tilt.base.lr += (lr - tilt.base.lr) * .004; tilt.base.fb += (fb - tilt.base.fb) * .004;   // slowly re-centre on how it's held
+  tilt.tx = Math.max(-16, Math.min(16, (lr - tilt.base.lr) * .9));
+  tilt.ty = Math.max(-10, Math.min(10, -(fb - tilt.base.fb) * .5));
+}
+let askedGyro = false;
+function wantGyro() {
+  if (askedGyro || !('DeviceOrientationEvent' in window)) return; askedGyro = true;
+  const D = window.DeviceOrientationEvent;
+  if (typeof D.requestPermission === 'function') D.requestPermission().then(r => { if (r === 'granted') addEventListener('deviceorientation', onOrient); }).catch(() => {});
+  else addEventListener('deviceorientation', onOrient);
+}
+crate.addEventListener('pointerdown', () => { if (isTab()) wantGyro(); }, { capture: true });
+addEventListener('pointermove', e => { if (tilt.on || !isTab() || e.pointerType === 'touch') return; tilt.tx = (e.clientX / innerWidth - .5) * 14; tilt.ty = -(e.clientY / innerHeight - .5) * 10; });
 function render() {
   const s = S(), gap = s * .085, depth = s * .2;
   if (isTab()) {
-    const sp = s * .72;
+    // records stand on edge in a curved rack. Passing the middle, each one turns to face you;
+    // either side they fan open towards the centre, closer to you at the ends.
+    const ease = t => t * t * (3 - 2 * t);
     for (let i = 0; i < N; i++) {
-      const el = sleeves[i], d = wrap(i - pos), ad = Math.abs(d);
-      const x = d * sp - Math.sign(d) * Math.max(0, ad - 1) * sp * .38, sc = 1 - Math.min(ad, 2.5) * .17, ry = Math.max(-38, Math.min(38, -d * 30));
-      el.style.transform = `translate3d(${x}px,${ad * s * .03}px,${-ad * depth}px) rotateY(${ry}deg) scale(${sc})`;
-      el.style.zIndex = 100 - Math.round(ad * 10); const op = ad > 2.6 ? Math.max(0, 1 - (ad - 2.6) * 2) : 1;
+      const el = sleeves[i], d = wrap(i - pos), ad = Math.abs(d), sg = Math.sign(d) || 1, near = Math.min(1, ad / .6);
+      const ang = ad < .6 ? 78 * ease(near) : Math.max(56, 78 - (ad - .6) * 6.5);
+      const x = ad < .6 ? near * s * .64 : s * .64 + (ad - .6) * s * .17;
+      const z = ad < .6 ? s * .24 * (1 - ease(near)) : (ad - .6) * (ad - .6) * s * .06;
+      el.style.transform = `translate3d(${sg * x}px,0,${z}px) rotateY(${-sg * ang}deg)`;
+      el.style.zIndex = 200 - Math.round(ad * 20);
+      const op = ad > 3.7 ? Math.max(0, 1 - (ad - 3.7) * 3) : 1;
       el.style.opacity = op; el.style.visibility = op <= .01 ? 'hidden' : 'visible';
-      el.style.setProperty('--sh', Math.min(.5, ad * .22).toFixed(3)); el.style.setProperty('--spo', '0');
+      el.style.setProperty('--sh', (ad < .6 ? .5 * near : .22 + (ad - .6) * .04).toFixed(3)); el.style.setProperty('--spo', '0');
     }
     const c = ((Math.round(pos) % N) + N) % N;
     if (c !== cur) { cur = c; onCurrent(c); }
@@ -151,7 +185,7 @@ crate.addEventListener('pointermove', e => {
   if (!g || e.pointerId !== g.id) return;
   const dx = e.clientX - g.x, dy = e.clientY - g.y;
   if (!g.axis) { if (Math.hypot(dx, dy) < 8) return; g.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; if (isTab()) g.axis = g.axis === 'x' ? 'tx' : 'ty'; if (g.axis === 'y' || g.axis === 'tx') unflip(); }
-  if (g.axis === 'tx') { pos = g.pos - dx / (S() * .72); target = pos; render(); return; }
+  if (g.axis === 'tx') { pos = g.pos - dx / (S() * .42); target = pos; render(); return; }
   if (g.axis === 'ty') return;
   if (g.axis === 'y') { pos = g.pos + dy / (S() * .9); target = pos; render(); }
   else {
