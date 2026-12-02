@@ -24,7 +24,9 @@ svg{display:block}
 .k,.now-k,.clock,.count,.crumbs,.pill,.act,.hint,.m-cap,.meta dt,.ch-k,.ix-h,.ix-k{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
 
 /* ========== HOME ========== */
-.home{position:absolute;inset:0;background:radial-gradient(90% 60% at 50% 46%,color-mix(in srgb,var(--acc) 30%,var(--bg)) 0%,var(--bg) 70%);transition:background .6s}
+.home{position:absolute;inset:0;--bg:#1A110B;--bg2:#24180F;--fg:#F3EFE6;--mut:rgba(243,239,230,.7);--line:rgba(243,239,230,.22);color:var(--fg);
+  background:radial-gradient(80% 50% at 50% 56%,color-mix(in srgb,var(--acc) 30%,transparent),transparent 72%),linear-gradient(rgba(12,7,4,.72),rgba(12,7,4,.38) 30%,rgba(12,7,4,.42) 70%,rgba(12,7,4,.8)),url(a/wood.jpg) 0 0/320px 700px;transition:background .6s}
+#app[data-theme=day] .home{background:radial-gradient(80% 50% at 50% 56%,color-mix(in srgb,var(--acc) 26%,transparent),transparent 72%),linear-gradient(rgba(12,7,4,.5),rgba(12,7,4,.12) 30%,rgba(12,7,4,.18) 70%,rgba(12,7,4,.62)),url(a/wood.jpg) 0 0/320px 700px}
 .home::after{content:"";position:absolute;inset:0;pointer-events:none;background:url(a/grain.png);background-size:220px;opacity:.1;mix-blend-mode:overlay}
 .top{position:absolute;inset:0 0 auto;height:58px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;z-index:5}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--serif);font-size:19px;min-height:44px}
@@ -282,7 +284,7 @@ svg{display:block}
 .brand{gap:0}
 
 /* ================= GW RECORDS (the logo) ================= */
-.gwr{--s:1;--neon:#FF3B2F;position:relative;display:block;flex:none;width:calc(230px * var(--s));height:calc(160px * var(--s));color:var(--neon);transition:color .25s}
+.gwr{--s:1;--neon:color-mix(in oklab,var(--acc,#FF3B2F) 72%,#fff);position:relative;display:block;flex:none;width:calc(230px * var(--s));height:calc(160px * var(--s));color:var(--neon);transition:color .6s}
 .gwr .in{position:absolute;left:0;top:0;width:230px;height:160px;transform:scale(var(--s));transform-origin:0 0}
 .gwr svg{position:absolute;left:0;top:0;overflow:visible}
 .gwr text{font-family:Archivo,sans-serif;font-style:italic;font-weight:900;font-stretch:125%;font-size:96px;letter-spacing:-.02em}
@@ -298,8 +300,18 @@ svg{display:block}
 .brand,.wall-logo,.cb-sign{background:none;border:0;padding:0;cursor:pointer;color:inherit}
 .brand{min-height:44px;display:flex;align-items:center}
 .wall-logo{--LS:.72;margin-bottom:max(4px,.6svh)}
-#app[data-theme=day] .gwr{--neon:#E8261C}
+.case .gwr{--neon:color-mix(in oklab,var(--cacc) 80%,#fff)}
 .gwr-ghost{visibility:hidden}
+
+/* work-in-progress note */
+.wip{position:relative;font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+.wip summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:7px;min-height:44px;color:var(--mut)}
+.wip summary::-webkit-details-marker{display:none}
+.wip summary::before{content:"";width:7px;height:7px;border-radius:50%;background:#FFB23F;box-shadow:0 0 8px #FFB23F;animation:wipb 2.4s ease-in-out infinite}
+.wip p{position:fixed;right:16px;top:58px;width:min(270px,78vw);margin:0;padding:14px 16px;border-radius:14px;background:rgba(18,12,8,.92);color:#F3EFE6;backdrop-filter:blur(8px);
+  font-family:Archivo,sans-serif;font-size:14px;line-height:1.45;letter-spacing:0;text-transform:none;box-shadow:0 12px 30px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.08);z-index:20}
+.wip a{color:#FFB23F;text-underline-offset:3px}
+@keyframes wipb{50%{opacity:.35}}
 
 /* glow carried through the site */
 .pill{box-shadow:0 8px 30px rgba(0,0,0,.3),0 0 0 1px rgba(255,255,255,.08),0 0 28px -6px rgba(255,60,50,.45)}
@@ -325,7 +337,7 @@ svg{display:block}
 
 /* ================= DESKTOP WALL ================= */
 .wall{display:none}
-@media (min-width:900px){
+@media (min-width:900px), (orientation:landscape) and (max-height:540px) and (min-width:560px){
   .home .crate,.home .acts,.home .now,.home .count,.home .brand{display:none}
   .home{background:#120C08}
   .wall{--C:clamp(170px,min(19.5vw,calc((100svh - 385px) / 2)),380px);position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:min(2.6svh,30px);padding-top:max(22px,3svh);
@@ -333,13 +345,13 @@ svg{display:block}
       radial-gradient(42% 30% at 50% 6%,rgba(255,70,50,.16),transparent 70%),
       radial-gradient(30% 40% at 8% 92%,rgba(255,170,90,.22),transparent 70%),
       radial-gradient(30% 40% at 92% 92%,rgba(255,170,90,.22),transparent 70%),
-      linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.55)),
-      repeating-linear-gradient(90deg,#3A2416 0 38px,#2A190F 38px 40px,#43291A 40px 78px,#22140C 78px 80px);
+      linear-gradient(rgba(8,4,2,.45),rgba(8,4,2,.7)),
+      url(a/wood.jpg) 0 0/320px 700px;
   }
   #app[data-theme=day] .wall{background:
       radial-gradient(42% 30% at 50% 6%,rgba(255,90,70,.12),transparent 70%),
-      linear-gradient(rgba(255,255,255,.06),rgba(0,0,0,.18)),
-      repeating-linear-gradient(90deg,#9A6B45 0 38px,#8A5E3B 38px 40px,#A4744C 40px 78px,#7E5434 78px 80px)}
+      linear-gradient(rgba(255,225,190,.08),rgba(8,4,2,.3)),
+      url(a/wood.jpg) 0 0/320px 700px}
   .wall .sign.lg{margin-bottom:max(6px,1svh)}
   .shelves{display:flex;flex-direction:column;gap:min(5svh,52px);width:min(92vw,calc(var(--C)*4 + 220px))}
   .shelf{position:relative;display:flex;justify-content:center;gap:clamp(18px,2.4vw,40px);padding:0 30px}
@@ -370,3 +382,14 @@ svg{display:block}
 @media (min-width:900px) and (max-height:760px){.wall-logo{--LS:.52}.credenza{height:60px;padding:10px 26px}}
 .hd-logo img.lg{width:auto;display:block}
 .hd-logo .wm.ig{margin-left:4px}
+/* phone turned sideways: compact shelf wall */
+@media (orientation:landscape) and (max-height:540px) and (min-width:560px){
+  .top{height:48px;padding:0 16px}
+  .wall{--C:clamp(84px,calc((100svh - 205px) / 2),170px);gap:8px;padding-top:6px;overflow:hidden}
+  .wall-logo{--LS:.34;margin-bottom:0}
+  .shelves{gap:24px}
+  .pill{transform:translateX(-50%) scale(.82);transform-origin:50% 100%}
+  .shelf{gap:clamp(12px,2.2vw,26px)}
+  .rec .tag{display:none}
+  .credenza{display:none}
+}

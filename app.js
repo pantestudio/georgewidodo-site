@@ -31,7 +31,7 @@ const sleeves = R.map((r, i) => {
 stage.insertAdjacentHTML('beforeend', '<i class="floor"></i>');
 
 /* =============================================================== WALL (desktop) */
-const wallMQ = matchMedia('(min-width: 900px)');
+const wallMQ = matchMedia('(min-width: 900px), (orientation: landscape) and (max-height: 540px) and (min-width: 560px)');
 const recs = [];
 (() => {
   const rows = N > 4 ? [R.slice(0, Math.ceil(N / 2)), R.slice(Math.ceil(N / 2))] : [R];
@@ -40,7 +40,7 @@ const recs = [];
     return `<button class="rec" data-i="${k}" style="--c:${r.color}" aria-label="Open ${esc(r.brand)}: ${esc(c.title)}"><span class="cov"><img src="${r.cover}" alt="" loading="${k < 4 ? 'eager' : 'lazy'}" decoding="async"></span><span class="tag"><span>GW-${r.no} · ${esc(r.brand)}</span><span>${r.cases.length > 1 ? r.cases.length + ' vols' : ''}</span></span></button>`; }).join('')}</div>`).join('');
   document.querySelectorAll('.rec').forEach(b => recs[+b.dataset.i] = b);
   const np = $('#npT');
-  $('#shelves').addEventListener('pointerover', e => { const b = e.target.closest('.rec'); if (!b) return; const r = R[+b.dataset.i]; np.textContent = `${r.brand} — ${r.cases.map(c => c.title).join(' / ')}`; });
+  $('#shelves').addEventListener('pointerover', e => { const b = e.target.closest('.rec'); if (!b) return; const r = R[+b.dataset.i]; app.style.setProperty('--acc', r.color); np.textContent = `${r.brand} — ${r.cases.map(c => c.title).join(' / ')}`; });
   $('#shelves').addEventListener('click', e => { const b = e.target.closest('.rec'); if (!b) return; openCase(+b.dataset.i, 0, b); });
 })();
 
@@ -397,7 +397,7 @@ window.__gw = { R, openCase, closeCase, goTo, setFlip, film, stepCase, openAbout
   const launch = logo => {
     if (fly || still.matches) return;
     src = logo; const r = logo.getBoundingClientRect();
-    fly = logo.cloneNode(true); fly.classList.add('fly'); fly.style.setProperty('--s', getComputedStyle(logo).getPropertyValue('--s').trim());
+    fly = logo.cloneNode(true); fly.classList.add('fly'); fly.style.setProperty('--s', getComputedStyle(logo).getPropertyValue('--s').trim()); fly.style.setProperty('--neon', getComputedStyle(logo).color); COLS.unshift(getComputedStyle(logo).color); COLS.length = 7;
     fly.setAttribute('role', 'button'); fly.tabIndex = 0; fly.setAttribute('aria-label', 'Bouncing GW Records logo. Tap to send it home.');
     x = r.left; y = r.top; vx = (Math.random() < .5 ? -1 : 1) * 150; vy = 115; last = 0;
     fly.style.transform = `translate(${x}px,${y}px)`;
