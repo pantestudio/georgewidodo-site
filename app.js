@@ -48,7 +48,7 @@ const sleeves = R.map((r, i) => {
   el.style.cssText = `--c:${r.color};--sp:${r.spine};--on:${r.on}`;
   const tracks = r.cases.map((c, j) => `<li><button data-case="${i}.${j}"><i>${c.vol || 'A' + (j + 1)}</i><b>${esc(c.title)}</b></button></li>`).join('');
   el.innerHTML = `<div class="flip">
-    <div class="face front"><img src="${r.cover}" alt="" draggable="false" ${i > 2 ? 'loading="lazy"' : ''}><div class="spine"><b>${esc(r.brand)}</b></div><i class="shade"></i></div><i class="edge l"><b>${esc(r.brand)}</b></i><i class="edge r"><b>${esc(r.brand)}</b></i>
+    <div class="face front"><img src="${r.cover}" alt="" draggable="false" ${i > 2 ? 'loading="lazy"' : ''}><div class="spine"><b>${esc(r.brand)}</b></div><i class="shade"></i></div><i class="edge l"><b>${esc(r.brand)}</b></i><i class="edge r"><b>${esc(r.brand)}</b></i><i class="edge t"><b>${esc(r.brand)}</b></i>
     <div class="face back"><div class="bh"><span>Side A</span><span>${r.cases.length > 1 ? r.cases.length + ' volumes' : ''}</span></div>
       <h4>${esc(r.brand)}</h4><ol>${tracks}</ol>
       <div class="bf"><span>${esc(r.role)}<br>${esc(r.sub)}</span><button data-case="${i}.0">Open →</button></div></div>
@@ -84,6 +84,7 @@ let tilt = { x: 0, y: 0, tx: 0, ty: 0, base: null, on: false };
 function tiltTick() {
   tilt.x += (tilt.tx - tilt.x) * .08; tilt.y += (tilt.ty - tilt.y) * .08;
   if (app.classList.contains('fan')) stage.style.setProperty('--tilt', `rotateX(${(-8 + tilt.y).toFixed(2)}deg) rotateY(${tilt.x.toFixed(2)}deg)`);
+  else if (!wallMQ.matches) stage.style.setProperty('--tilt', `rotateX(${(26 + tilt.y * .9).toFixed(2)}deg) rotateY(${(tilt.x * .8).toFixed(2)}deg)`);
   requestAnimationFrame(tiltTick);
 }
 requestAnimationFrame(tiltTick);
@@ -104,7 +105,7 @@ function wantGyro() {
   if (typeof D.requestPermission === 'function') D.requestPermission().then(r => { if (r === 'granted') addEventListener('deviceorientation', onOrient); }).catch(() => {});
   else addEventListener('deviceorientation', onOrient);
 }
-crate.addEventListener('pointerdown', () => { if (isTab()) wantGyro(); }, { capture: true });
+crate.addEventListener('pointerdown', () => { if (!wallMQ.matches) wantGyro(); }, { capture: true });
 addEventListener('pointermove', e => { if (tilt.on || !isTab() || e.pointerType === 'touch') return; tilt.tx = (e.clientX / innerWidth - .5) * 14; tilt.ty = -(e.clientY / innerHeight - .5) * 10; });
 function render() {
   const s = S(), gap = s * .085, depth = s * .2;
@@ -130,15 +131,15 @@ function render() {
   for (let i = 0; i < N; i++) {
     const el = sleeves[i], d = wrap(i - pos);
     let tf, z = 100 - Math.round(d * 10), op = 1, sh = 0, spo = 0;
-    if (d >= 0) {                       // standing in the crate, behind
-      const dd = Math.min(d, 4);
-      tf = `translate3d(0,${-dd * gap}px,${-dd * depth}px) rotateX(${Math.min(d, 1) * 4}deg)`;
-      sh = Math.min(.55, d * .16); spo = Math.min(1, d * 1.6);
-      if (d > 3.2) op = Math.max(0, 1 - (d - 3.2) * 1.5);
-    } else {                            // pulled forward, falling toward you
-      const t = Math.min(1, -d);
-      tf = `translate3d(0,${t * s * .55}px,${t * depth * .6}px) rotateX(${-t * 70}deg)`;
-      op = Math.max(0, 1 - t * 1.4);
+    if (d >= 0) {                       // standing in the crate, leaning back a touch
+      const dd = Math.min(d, 5), e = Math.min(d, 1);
+      tf = `translate3d(0,${-dd * s * .085}px,${-dd * s * .11}px) rotateX(${4 + e * 3}deg)`;
+      sh = Math.min(.62, d * .15);
+      if (d > 3.6) op = Math.max(0, 1 - (d - 3.6) * 1.6);
+    } else {                            // pulled forward: tips towards you on its bottom edge
+      const t = Math.min(1, -d), e = t * t * (3 - 2 * t);
+      tf = `translate3d(0,${e * s * .1}px,${e * s * .34}px) rotateX(${4 - e * 78}deg)`;
+      op = t < .55 ? 1 : Math.max(0, 1 - (t - .55) * 2.4);
     }
     el.style.transform = tf; el.style.zIndex = z; el.style.opacity = op;
     el.style.setProperty('--sh', sh.toFixed(3)); el.style.setProperty('--spo', spo.toFixed(2));

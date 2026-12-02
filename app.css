@@ -523,3 +523,21 @@ button:hover>.gwr .cd{animation-duration:.8s}
 
 .now p{font-family:Archivo,sans-serif;font-style:normal;font-weight:500;font-size:clamp(15px,4vw,18px);letter-spacing:0;opacity:.85;margin-top:10px}
 .m.film .m-cap{top:10px;bottom:auto;left:10px;max-width:calc(100% - 20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ======================================================= records as objects: thickness everywhere, top-down crate on phones */
+#app:not(.fan) .crate{perspective:900px;perspective-origin:50% -10%}
+#app:not(.fan) .stage{perspective:none;transform-style:preserve-3d;transform:var(--tilt,rotateX(26deg));top:61%}
+.sl .front{transform:translateZ(calc(var(--S) * .017))}
+.sl .back{transform:rotateY(180deg) translateZ(calc(var(--S) * .017))}
+.sl.flipped .flip{transform:rotateY(180deg)}
+.spine{display:none}
+.edge{display:flex;position:absolute;align-items:center;justify-content:center;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:1px}
+.edge b{font-weight:800;font-stretch:80%;letter-spacing:.06em;text-transform:uppercase;color:var(--on);white-space:nowrap;font-size:calc(var(--S) * .022)}
+.edge.l,.edge.r{top:0;bottom:0;left:50%;width:calc(var(--S) * .034);margin-left:calc(var(--S) * -.017);background:linear-gradient(90deg,color-mix(in srgb,var(--sp) 70%,#000),var(--sp) 30% 70%,color-mix(in srgb,var(--sp) 70%,#000))}
+.edge.l b,.edge.r b{writing-mode:vertical-rl;transform:rotate(180deg)}
+.edge.l{transform:rotateY(-90deg) translateZ(calc(var(--S) / 2))}
+.edge.r{transform:rotateY(90deg) translateZ(calc(var(--S) / 2))}
+.edge.t{left:0;right:0;top:0;height:calc(var(--S) * .034);margin-top:calc(var(--S) * -.017);transform:rotateX(90deg);justify-content:flex-start;padding-left:5%;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--sp) 75%,#fff),var(--sp) 35% 65%,color-mix(in srgb,var(--sp) 70%,#000))}
+.edge.t b{font-size:calc(var(--S) * .024)}
+#app.fan .edge.t{display:none}
