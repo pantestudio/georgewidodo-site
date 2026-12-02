@@ -84,7 +84,7 @@ let tilt = { x: 0, y: 0, tx: 0, ty: 0, base: null, on: false };
 function tiltTick() {
   tilt.x += (tilt.tx - tilt.x) * .08; tilt.y += (tilt.ty - tilt.y) * .08;
   if (app.classList.contains('fan')) stage.style.setProperty('--tilt', `rotateX(${(-8 + tilt.y).toFixed(2)}deg) rotateY(${tilt.x.toFixed(2)}deg)`);
-  else if (!wallMQ.matches) stage.style.setProperty('--tilt', `rotateX(${(26 + tilt.y * .9).toFixed(2)}deg) rotateY(${(tilt.x * .8).toFixed(2)}deg)`);
+  else if (!wallMQ.matches) stage.style.setProperty('--tilt', `rotateX(${(11 + tilt.y * .9).toFixed(2)}deg) rotateY(${(tilt.x * .8).toFixed(2)}deg)`);
   requestAnimationFrame(tiltTick);
 }
 requestAnimationFrame(tiltTick);
@@ -98,14 +98,20 @@ function onOrient(e) {
   tilt.tx = Math.max(-16, Math.min(16, (lr - tilt.base.lr) * .9));
   tilt.ty = Math.max(-10, Math.min(10, -(fb - tilt.base.fb) * .5));
 }
-let askedGyro = false;
-function wantGyro() {
-  if (askedGyro || !('DeviceOrientationEvent' in window)) return; askedGyro = true;
-  const D = window.DeviceOrientationEvent;
-  if (typeof D.requestPermission === 'function') D.requestPermission().then(r => { if (r === 'granted') addEventListener('deviceorientation', onOrient); }).catch(() => {});
-  else addEventListener('deviceorientation', onOrient);
+const tiltBtn = $('#tiltBtn'), D = window.DeviceOrientationEvent, needsAsk = !!(D && typeof D.requestPermission === 'function');
+const touchy = matchMedia('(pointer: coarse)').matches;
+function gyroOn() { addEventListener('deviceorientation', onOrient); }
+if (D && touchy) {
+  if (needsAsk) { tiltBtn.hidden = false; }                       // iPhone / iPad: needs a tap and a yes
+  else gyroOn();                                                   // Android: just works
 }
-crate.addEventListener('pointerdown', () => { if (!wallMQ.matches) wantGyro(); }, { capture: true });
+tiltBtn.addEventListener('click', () => {
+  if (tilt.on) { removeEventListener('deviceorientation', onOrient); tilt.on = false; tilt.tx = tilt.ty = 0; tilt.base = null; tiltBtn.classList.remove('on'); tiltBtn.querySelector('span').textContent = 'Tilt'; return; }
+  D.requestPermission().then(r => {
+    if (r === 'granted') { gyroOn(); tiltBtn.classList.add('on'); tiltBtn.querySelector('span').textContent = 'Tilt on'; }
+    else { tiltBtn.querySelector('span').textContent = 'Motion blocked'; tiltBtn.title = 'Allow Motion & Orientation Access in your browser settings'; }
+  }).catch(() => { tiltBtn.querySelector('span').textContent = 'Motion blocked'; });
+});
 addEventListener('pointermove', e => { if (tilt.on || !isTab() || e.pointerType === 'touch') return; tilt.tx = (e.clientX / innerWidth - .5) * 14; tilt.ty = -(e.clientY / innerHeight - .5) * 10; });
 function render() {
   const s = S(), gap = s * .085, depth = s * .2;
@@ -133,7 +139,7 @@ function render() {
     let tf, z = 100 - Math.round(d * 10), op = 1, sh = 0, spo = 0;
     if (d >= 0) {                       // standing in the crate, leaning back a touch
       const dd = Math.min(d, 5), e = Math.min(d, 1);
-      tf = `translate3d(0,${-dd * s * .085}px,${-dd * s * .11}px) rotateX(${4 + e * 3}deg)`;
+      tf = `translate3d(0,${-dd * s * .075}px,${-dd * s * .08}px) rotateX(${3 + e * 2}deg)`;
       sh = Math.min(.62, d * .15);
       if (d > 3.6) op = Math.max(0, 1 - (d - 3.6) * 1.6);
     } else {                            // pulled forward: tips towards you on its bottom edge
@@ -481,7 +487,16 @@ clock(); setInterval(clock, 30000);
 
 /* boot */
 addEventListener('resize', () => { render(); if (!cs.hidden && open) { cs.classList.add('instant'); clipTo({ top: 0, left: 0, right: innerWidth, bottom: innerHeight }, 0); void cs.offsetWidth; cs.classList.remove('instant'); } });
-pos = -1.4; target = 0; render(); kick();
+pos = -1.4; target = 0; render();
+(() => {
+  const boot = $('#boot'), pct = $('#bootP'), bar = $('#bootB');
+  const jobs = [...new Set(R.map(r => r.cover))].map(src => new Promise(res => { const im = new Image(); im.onload = im.onerror = res; im.src = src; }));
+  jobs.push(document.fonts ? document.fonts.ready : Promise.resolve());
+  let done = 0; const tick = () => { done++; const p = Math.round(done / jobs.length * 100); pct.textContent = p + '%'; bar.style.transform = `scaleX(${p / 100})`; };
+  jobs.forEach(j => j.then(tick));
+  const finish = () => { if (boot.classList.contains('done')) return; boot.classList.add('done'); pos = -1.4; target = 0; render(); setTimeout(kick, 250); setTimeout(() => boot.remove(), 900); };
+  Promise.all(jobs).then(() => setTimeout(finish, 350)); setTimeout(finish, 15000);
+})();
 if (isTab()) $('#hintT').textContent = 'Swipe up for the back cover';
 // teach the swipe once: nudge the record and show the hint
 setTimeout(() => { $('#hint').classList.add('on'); if (!store.flipped) { sleeves[cur].classList.add('nudge'); setTimeout(() => sleeves[cur].classList.remove('nudge'), 1700); } }, 1300);

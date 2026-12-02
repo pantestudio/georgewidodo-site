@@ -525,8 +525,8 @@ button:hover>.gwr .cd{animation-duration:.8s}
 .m.film .m-cap{top:10px;bottom:auto;left:10px;max-width:calc(100% - 20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* ======================================================= records as objects: thickness everywhere, top-down crate on phones */
-#app:not(.fan) .crate{perspective:900px;perspective-origin:50% -10%}
-#app:not(.fan) .stage{perspective:none;transform-style:preserve-3d;transform:var(--tilt,rotateX(26deg));top:61%}
+#app:not(.fan) .crate{perspective:1500px;perspective-origin:50% 25%}
+#app:not(.fan) .stage{perspective:none;transform-style:preserve-3d;transform:var(--tilt,rotateX(11deg));top:56%}
 .sl .front{transform:translateZ(calc(var(--S) * .017))}
 .sl .back{transform:rotateY(180deg) translateZ(calc(var(--S) * .017))}
 .sl.flipped .flip{transform:rotateY(180deg)}
@@ -541,3 +541,16 @@ button:hover>.gwr .cd{animation-duration:.8s}
   background:linear-gradient(180deg,color-mix(in srgb,var(--sp) 75%,#fff),var(--sp) 35% 65%,color-mix(in srgb,var(--sp) 70%,#000))}
 .edge.t b{font-size:calc(var(--S) * .024)}
 #app.fan .edge.t{display:none}
+
+/* tilt switch (iPhone asks permission) */
+.tiltbtn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px 0 9px;border-radius:99px;border:1px solid var(--line);color:var(--fg);font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;background:color-mix(in srgb,var(--bg2) 60%,transparent)}
+.tiltbtn[hidden]{display:none}
+.tiltbtn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+.tiltbtn.on{background:var(--fg);color:var(--bg)}
+/* loading screen */
+.boot{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;background:#0D0A09;color:#F3EFE6;transition:opacity .6s ease,visibility .6s}
+.boot.done{opacity:0;visibility:hidden;pointer-events:none}
+.boot-k{display:flex;gap:14px;font-family:var(--mono,monospace);font-size:11px;letter-spacing:.1em;text-transform:uppercase;opacity:.8}
+.boot-k b{font-weight:400;min-width:4ch;text-align:right}
+.boot-bar{display:block;width:min(220px,56vw);height:2px;background:rgba(243,239,230,.15);border-radius:2px;overflow:hidden}
+.boot-bar i{display:block;height:100%;background:#FF4A3D;box-shadow:0 0 10px #FF4A3D;transform:scaleX(0);transform-origin:0 50%;transition:transform .4s ease}
