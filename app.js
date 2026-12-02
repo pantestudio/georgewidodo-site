@@ -3,7 +3,11 @@
 const $ = (s, el = document) => el.querySelector(s);
 const R = window.RECORDS, N = R.length, DIM = window.DIM || {};
 const app = $('#app'), stage = $('#stage'), crate = $('#crate');
-const A = p => 'a/' + p;
+const A = p => /^https?:/.test(p) ? p : 'a/' + p;
+/* Vimeo is blocked in some countries (Indonesia): probe once, and show those films as stills when it can't be reached */
+let vimeoOK = null;
+fetch('https://player.vimeo.com/api/player.js', { mode: 'no-cors', cache: 'no-store' }).then(() => { vimeoOK = true; }, () => { vimeoOK = false; document.querySelectorAll('[data-live^="v:"]').forEach(stillFilm); });
+function stillFilm(el) { el.classList.add('still'); el.removeAttribute('role'); el.removeAttribute('tabindex'); el.removeAttribute('data-film'); const f = el.querySelector('iframe'); if (f) f.remove(); el.classList.remove('live'); }
 const dim = p => DIM[p] || (p.endsWith('.jpg') && DIM[p.replace('.jpg', '.mp4')]) || null;
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 // flat list of every case, for prev / next
@@ -78,7 +82,7 @@ const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
 function goTo(i) { unflip(); const c = Math.round(pos); target = c + wrap(i - c); kick(); }
 function step(n) { unflip(); target = Math.round(target) + n; kick(); }
 function onCurrent(i) {
-  const r = R[i];
+  const r = R[i]; if (window.__setAmb && !wallMQ.matches) window.__setAmb(i);
   $('#nowK').textContent = `GW-${r.no} · ${r.role}`;
   $('#nowName').textContent = r.brand; $('#nowSub').textContent = r.sub;
   const now = $('#now'); now.classList.remove('sw'); void now.offsetWidth; now.classList.add('sw');
@@ -263,10 +267,10 @@ function watchLoops() {
   fio && fio.disconnect();
   fio = new IntersectionObserver(es => es.forEach(en => {
     const el = en.target; let f = el.querySelector('iframe');
-    if (en.isIntersecting) { if (blocked || f) return; f = document.createElement('iframe'); f.src = embedURL(el.dataset.live, false); f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.title = 'Film'; f.tabIndex = -1; f.onload = () => setTimeout(() => el.classList.add('live'), 700); el.appendChild(f); }
+    if (en.isIntersecting) { if (blocked || f || el.classList.contains('still')) return; if (vimeoOK === false && el.dataset.live[0] === 'v') return stillFilm(el); f = document.createElement('iframe'); f.src = embedURL(el.dataset.live, false); f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.title = 'Film'; f.tabIndex = -1; f.onload = () => setTimeout(() => el.classList.add('live'), 700); el.appendChild(f); }
     else if (f) { f.remove(); el.classList.remove('live'); }
   }), { root: scroller, rootMargin: '150px 0px' });
-  zine.querySelectorAll('[data-live]').forEach(el => fio.observe(el));
+  zine.querySelectorAll('[data-live]').forEach(el => { if (vimeoOK === false && el.dataset.live[0] === 'v') stillFilm(el); fio.observe(el); });
 }
 const pauseLoops = () => zine.querySelectorAll('video').forEach(v => v.pause());
 
@@ -371,6 +375,18 @@ setTimeout(() => { $('#hint').classList.add('on'); if (!store.flipped) { sleeves
 // deep link: #ichigo etc.
 const h = location.hash.slice(1); if (h) { const f = FLAT.find(f => R[f.ri].cases[f.ci].id === h); if (f) setTimeout(() => openCase(f.ri, f.ci, sleeves[f.ri]), 300); }
 window.__gw = { R, openCase, closeCase, goTo, setFlip, film, stepCase, openAbout, state: () => ({ pos, cur, flipped, open }) };
+/* ambient background: colours drawn from each record's artwork */
+const PAL = [['#0446AE', '#FF7A2F', '#1B4A86'], ['#FD929F', '#4AE6C1', '#D83B46'], ['#E57B98', '#BD5673', '#F0A96B'], ['#6A3BD1', '#D23A7A', '#40282E'],
+  ['#D3B39C', '#825A41', '#C96A3A'], ['#C02057', '#1ADED2', '#F2B5B2'], ['#A12843', '#6C8CBF', '#E0A15A'], ['#8A5CF6', '#FF6A3D', '#34283E']];
+const AMB0 = ['#0446AE', '#FD929F', '#C02057'];
+const home = $('#home');
+const setAmb = p => p.forEach((c, k) => home.style.setProperty('--a' + (k + 1), c));
+window.__setAmb = i => setAmb(i == null ? AMB0 : PAL[i % PAL.length]);
+setAmb(wallMQ.matches || cur < 0 ? AMB0 : PAL[cur % PAL.length]);
+wallMQ.addEventListener('change', () => setAmb(wallMQ.matches || cur < 0 ? AMB0 : PAL[cur % PAL.length]));
+$('#shelves').addEventListener('pointerover', e => { const b = e.target.closest('.rec'); if (b) setAmb(PAL[+b.dataset.i % PAL.length]); });
+$('#shelves').addEventListener('pointerleave', () => setAmb(AMB0));
+
 /* GW Records: tap the logo and it bounces round the screen like a DVD screensaver */
 (() => {
   const COLS = ['#FF3B2F', '#F2C14E', '#7FD7FF', '#FF5FB0', '#5EE08A', '#F3EAD8'];
