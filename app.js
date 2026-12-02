@@ -7,7 +7,31 @@ const A = p => /^https?:/.test(p) ? p : 'a/' + p;
 /* Vimeo is blocked in some countries (Indonesia): probe once, and show those films as stills when it can't be reached */
 let vimeoOK = null;
 fetch('https://player.vimeo.com/api/player.js', { mode: 'no-cors', cache: 'no-store' }).then(() => { vimeoOK = true; }, () => { vimeoOK = false; document.querySelectorAll('[data-live^="v:"]').forEach(stillFilm); });
-function stillFilm(el) { el.classList.add('still'); el.removeAttribute('role'); el.removeAttribute('tabindex'); el.removeAttribute('data-film'); const f = el.querySelector('iframe'); if (f) f.remove(); el.classList.remove('live'); }
+function stillFilm(el) {
+  const f = el.querySelector('iframe'); if (f) f.remove(); el.classList.remove('live');
+  if (!el.querySelector(':scope > img')) { const g = el.closest('.grid, .track'); el.remove(); if (g) tidy(g.closest('.zine') || document); return; }
+  el.classList.add('still'); const b = el.querySelector('.snd'); if (b) b.remove();
+}
+/* grids: a half-width tile left alone on its row becomes full width; empty chapters drop their media column */
+function tidy(root) {
+  root.querySelectorAll('.grid').forEach(g => {
+    const kids = [...g.children]; let col = 0, prev = null;
+    kids.forEach(k => { k.classList.remove('solo-h'); });
+    kids.forEach(k => {
+      const half = k.classList.contains('h');
+      if (!half) { if (col === 1 && prev) prev.classList.add('solo-h'); col = 0; }
+      else col = col === 0 ? 1 : 0;
+      prev = k;
+    });
+    if (col === 1 && prev) prev.classList.add('solo-h');
+    if (!g.children.length) { const ch = g.closest('.chap'); const m = g.closest('.chap-m'); if (m) m.remove(); if (ch) ch.classList.add('solo'); }
+  });
+  root.querySelectorAll('.slider').forEach(sl => {
+    const n = sl.querySelectorAll('.track > *').length;
+    if (!n) { const ch = sl.closest('.chap'); const m = sl.closest('.chap-m'); if (m) m.remove(); if (ch) ch.classList.add('solo'); }
+    else { sl.classList.toggle('one', n === 1); const c = sl.querySelector('.sc'); if (c) c.textContent = '1 / ' + n; }
+  });
+}
 const dim = p => DIM[p] || (p.endsWith('.jpg') && DIM[p.replace('.jpg', '.mp4')]) || null;
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 // flat list of every case, for prev / next
@@ -24,8 +48,8 @@ const sleeves = R.map((r, i) => {
   el.style.cssText = `--c:${r.color};--sp:${r.spine};--on:${r.on}`;
   const tracks = r.cases.map((c, j) => `<li><button data-case="${i}.${j}"><i>${c.vol || 'A' + (j + 1)}</i><b>${esc(c.title)}</b></button></li>`).join('');
   el.innerHTML = `<div class="flip">
-    <div class="face front"><img src="${r.cover}" alt="" draggable="false" ${i > 2 ? 'loading="lazy"' : ''}><div class="spine"><b>${esc(r.brand)}</b><em>GW-${r.no}</em></div><i class="shade"></i></div>
-    <div class="face back"><div class="bh"><span>GW-${r.no} · Side A</span><span>${r.cases.length > 1 ? r.cases.length + ' volumes' : ''}</span></div>
+    <div class="face front"><img src="${r.cover}" alt="" draggable="false" ${i > 2 ? 'loading="lazy"' : ''}><div class="spine"><b>${esc(r.brand)}</b></div><i class="shade"></i></div>
+    <div class="face back"><div class="bh"><span>Side A</span><span>${r.cases.length > 1 ? r.cases.length + ' volumes' : ''}</span></div>
       <h4>${esc(r.brand)}</h4><ol>${tracks}</ol>
       <div class="bf"><span>${esc(r.role)}<br>${esc(r.sub)}</span><button data-case="${i}.0">Open →</button></div></div>
   </div>`;
@@ -41,18 +65,34 @@ const recs = [];
   const rows = N > 4 ? [R.slice(0, Math.ceil(N / 2)), R.slice(Math.ceil(N / 2))] : [R];
   let i = 0;
   $('#shelves').innerHTML = rows.map(row => `<div class="shelf">${row.map(r => { const k = i++; const c = r.cases[0];
-    return `<button class="rec" data-i="${k}" style="--c:${r.color}" aria-label="Open ${esc(r.brand)}: ${esc(c.title)}"><span class="cov"><img src="${r.cover}" alt="" loading="${k < 4 ? 'eager' : 'lazy'}" decoding="async"></span><span class="tag"><span>GW-${r.no} · ${esc(r.brand)}</span><span>${r.cases.length > 1 ? r.cases.length + ' vols' : ''}</span></span></button>`; }).join('')}</div>`).join('');
+    return `<button class="rec" data-i="${k}" style="--c:${r.color}" aria-label="Open ${esc(r.brand)}: ${esc(c.title)}"><span class="cov"><img src="${r.cover}" alt="" loading="${k < 4 ? 'eager' : 'lazy'}" decoding="async"></span><span class="tag"><span>${esc(r.brand)}</span><span>${r.cases.length > 1 ? r.cases.length + ' vols' : ''}</span></span></button>`; }).join('')}</div>`).join('');
   document.querySelectorAll('.rec').forEach(b => recs[+b.dataset.i] = b);
   const np = $('#npT');
-  $('#shelves').addEventListener('pointerover', e => { const b = e.target.closest('.rec'); if (!b) return; const r = R[+b.dataset.i]; app.style.setProperty('--acc', r.color); np.textContent = `${r.brand} — ${r.cases.map(c => c.title).join(' / ')}`; });
+  $('#shelves').addEventListener('pointerover', e => { const b = e.target.closest('.rec'); if (!b) return; const r = R[+b.dataset.i]; app.style.setProperty('--acc', r.color); np.textContent = `${r.brand} · ${r.cases.map(c => c.title).join(' / ')}`; });
   $('#shelves').addEventListener('click', e => { const b = e.target.closest('.rec'); if (!b) return; openCase(+b.dataset.i, 0, b); });
 })();
 
 let pos = 0, target = 0, raf = 0, cur = -1, flipped = -1;
 const wrap = d => ((d + N / 2) % N + N) % N - N / 2;
 const S = () => stage.offsetWidth || 300;
+const tabMQ = matchMedia('(min-width: 600px)');
+const isTab = () => tabMQ.matches && !wallMQ.matches;
 function render() {
   const s = S(), gap = s * .085, depth = s * .2;
+  if (isTab()) {
+    const sp = s * .72;
+    for (let i = 0; i < N; i++) {
+      const el = sleeves[i], d = wrap(i - pos), ad = Math.abs(d);
+      const x = d * sp - Math.sign(d) * Math.max(0, ad - 1) * sp * .38, sc = 1 - Math.min(ad, 2.5) * .17, ry = Math.max(-38, Math.min(38, -d * 30));
+      el.style.transform = `translate3d(${x}px,${ad * s * .03}px,${-ad * depth}px) rotateY(${ry}deg) scale(${sc})`;
+      el.style.zIndex = 100 - Math.round(ad * 10); const op = ad > 2.6 ? Math.max(0, 1 - (ad - 2.6) * 2) : 1;
+      el.style.opacity = op; el.style.visibility = op <= .01 ? 'hidden' : 'visible';
+      el.style.setProperty('--sh', Math.min(.5, ad * .22).toFixed(3)); el.style.setProperty('--spo', '0');
+    }
+    const c = ((Math.round(pos) % N) + N) % N;
+    if (c !== cur) { cur = c; onCurrent(c); }
+    return;
+  }
   for (let i = 0; i < N; i++) {
     const el = sleeves[i], d = wrap(i - pos);
     let tf, z = 100 - Math.round(d * 10), op = 1, sh = 0, spo = 0;
@@ -83,12 +123,11 @@ function goTo(i) { unflip(); const c = Math.round(pos); target = c + wrap(i - c)
 function step(n) { unflip(); target = Math.round(target) + n; kick(); }
 function onCurrent(i) {
   const r = R[i]; if (window.__setAmb && !wallMQ.matches) window.__setAmb(i);
-  $('#nowK').textContent = `GW-${r.no} · ${r.role}`;
+  $('#nowK').textContent = r.role;
   $('#nowName').textContent = r.brand; $('#nowSub').textContent = r.sub;
   const now = $('#now'); now.classList.remove('sw'); void now.offsetWidth; now.classList.add('sw');
   $('#cntA').textContent = r.no; $('#cntB').textContent = String(N).padStart(2, '0');
-  $('#actOpen span').textContent = 'Open ' + r.brand;
-  $('#actFilm').hidden = !r.cases[0].film;
+  if (window.__neon) window.__neon();
   app.style.setProperty('--acc', r.color);
 }
 
@@ -96,7 +135,7 @@ function onCurrent(i) {
 function setFlip(i, on) {
   sleeves.forEach((el, k) => el.classList.toggle('flipped', on && k === i));
   flipped = on ? i : -1;
-  $('#hintT').textContent = on ? 'Swipe again for the cover' : 'Swipe the record for the back cover';
+  $('#hintT').textContent = isTab() ? (on ? 'Swipe up again for the cover' : 'Swipe up for the back cover') : on ? 'Swipe again for the cover' : 'Swipe the record for the back cover';
   if (on && !store.flipped) { store.flipped = 1; save(); }
 }
 const unflip = () => { if (flipped >= 0) setFlip(flipped, false); };
@@ -111,7 +150,9 @@ crate.addEventListener('pointerdown', e => {
 crate.addEventListener('pointermove', e => {
   if (!g || e.pointerId !== g.id) return;
   const dx = e.clientX - g.x, dy = e.clientY - g.y;
-  if (!g.axis) { if (Math.hypot(dx, dy) < 8) return; g.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; if (g.axis === 'y') unflip(); }
+  if (!g.axis) { if (Math.hypot(dx, dy) < 8) return; g.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; if (isTab()) g.axis = g.axis === 'x' ? 'tx' : 'ty'; if (g.axis === 'y' || g.axis === 'tx') unflip(); }
+  if (g.axis === 'tx') { pos = g.pos - dx / (S() * .72); target = pos; render(); return; }
+  if (g.axis === 'ty') return;
   if (g.axis === 'y') { pos = g.pos + dy / (S() * .9); target = pos; render(); }
   else {
     const el = sleeves[cur]; el.classList.add('dragging');
@@ -122,8 +163,12 @@ crate.addEventListener('pointermove', e => {
 function end(e) {
   if (!g || e.pointerId !== g.id) return;
   const p = g; g = null;
+  if (p.axis === 'tx') {
+    const v = -(e.clientX - p.x) / Math.max(1, performance.now() - p.t);
+    target = Math.round(pos + (Math.abs(v) > .5 ? Math.sign(v) * .5 : 0)); kick(); return;
+  }
+  if (p.axis === 'ty') { if (Math.abs(e.clientY - p.y) > 50) setFlip(cur, flipped !== cur); return; }
   if (p.axis === 'y') {
-    const v = (e.clientY - p.y) / Math.max(1, performance.now() - p.t);
     target = Math.round(pos + (Math.abs(v) > .5 ? Math.sign(v) * .5 : 0)); kick(); return;
   }
   if (p.axis === 'x') {
@@ -145,12 +190,10 @@ function end(e) {
 crate.addEventListener('pointerup', end);
 crate.addEventListener('pointercancel', e => { if (g) { g = null; target = Math.round(pos); kick(); } });
 let wAcc = 0, wT = 0;
-crate.addEventListener('wheel', e => { e.preventDefault(); wAcc += e.deltaY; const t = performance.now();
+crate.addEventListener('wheel', e => { e.preventDefault(); wAcc += isTab() ? (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) : e.deltaY; const t = performance.now();
   if (Math.abs(wAcc) > 50 && t - wT > 160) { step(wAcc > 0 ? 1 : -1); wAcc = 0; wT = t; } }, { passive: false });
 
 $('#hint').onclick = () => setFlip(cur, flipped !== cur);
-$('#actOpen').onclick = () => openCase(cur, 0, sleeves[cur]);
-$('#actFilm').onclick = () => { const c = R[cur].cases[0]; film(c.film); };
 
 /* =============================================================== CASE */
 const cs = $('#case'), zine = $('#zine'), scroller = $('#cscroll');
@@ -163,8 +206,8 @@ function media(m, k) {
     return `<figure class="m img ${span}" data-zoom="${A(m.s)}"><img src="${A(m.s)}" width="${d[0]}" height="${d[1]}" alt="" loading="lazy" decoding="async">${m.cap ? `<figcaption class="m-cap">${esc(m.cap)}</figcaption>` : ''}</figure>`;
   }
   if (m.t === 'loop') {
-    const d = dim(m.s) || [16, 9], poster = A(m.s.replace('.mp4', '.jpg'));
-    return `<figure class="m loop ${span}"><video muted loop playsinline preload="none" poster="${poster}" data-src="${A(m.s)}" width="${d[0]}" height="${d[1]}" style="aspect-ratio:${d[0]}/${d[1]}"></video>${m.cap ? `<figcaption class="m-cap">${esc(m.cap)}</figcaption>` : ''}</figure>`;
+    const d = (m.w ? [m.w, m.h] : dim(m.s)) || [16, 9], remote = /^https?:/.test(m.s), poster = remote ? '' : `poster="${A(m.s.replace('.mp4', '.jpg'))}"`;
+    return `<figure class="m loop ${span}"><video muted loop playsinline preload="none" ${poster} data-src="${A(m.s)}" width="${d[0]}" height="${d[1]}" style="aspect-ratio:${d[0]}/${d[1]}"></video>${m.cap ? `<figcaption class="m-cap">${esc(m.cap)}</figcaption>` : ''}</figure>`;
   }
   if (m.t === 'film') return filmTile(m, span);
   if (m.t === 'member') return `<div class="member"><div class="mh"><div><div>Panté Member</div><div class="nm">Komang Mariani</div></div><svg viewBox="0 0 182 62"><use href="#pante-logo"/></svg></div>
@@ -173,18 +216,20 @@ function media(m, k) {
   return '';
 }
 function filmKey(m) { return m.y ? 'y:' + m.y + (m.start ? ':' + m.start : '') : 'v:' + m.v; }
+const SPK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="w1" d="M16 9.5a3.5 3.5 0 0 1 0 5"/><path class="w2" d="M18.5 7a7 7 0 0 1 0 10"/><path class="x" d="M16 9l5 6M21 9l-5 6"/></svg>';
 function filmTile(m, span, cine) {
-  const poster = m.poster ? `<img src="${A(m.poster)}" alt="" loading="lazy" decoding="async">` : `<span class="typo-t">${esc(m.cap || 'Film')}</span>`;
-  return `<div class="m film ${span || 'f'}${cine ? ' cine' : ''}${m.poster ? '' : ' typo'}" data-film="${filmKey(m)}" data-live="${filmKey(m)}" role="button" tabindex="0" aria-label="Play ${esc(m.cap || 'film')} with sound">${poster}<span class="play"></span>${m.cap && !cine ? `<span class="m-cap">${esc(m.cap)}</span>` : ''}<span class="snd">${cine ? '▶ ' + esc(m.cap || 'Case film') + ' · ' : ''}Sound on ⤢</span></div>`;
+  const src = m.poster ? A(m.poster) : m.y ? `https://i.ytimg.com/vi/${m.y}/maxresdefault.jpg` : '';
+  const poster = src ? `<img src="${src}" alt="" loading="lazy" decoding="async"${m.y && !m.poster ? ` onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${m.y}/hqdefault.jpg'"` : ''}>` : '';
+  return `<div class="m film ${span || 'f'}${cine ? ' cine' : ''}" data-live="${filmKey(m)}">${poster}${m.cap ? `<span class="m-cap">${esc(m.cap)}</span>` : ''}<button class="snd" type="button" aria-pressed="false" aria-label="Turn sound on for ${esc(m.cap || 'this film')}">${SPK}<span>Sound on</span></button></div>`;
 }
 const embedURL = (key, sound) => {
   const [k, id, st] = key.split(':');
-  if (k === 'y') return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=${sound ? 0 : 1}&loop=1&playlist=${id}&controls=${sound ? 1 : 0}&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&disablekb=${sound ? 0 : 1}${st ? '&start=' + st : ''}`;
-  return sound ? `https://player.vimeo.com/video/${id}?autoplay=1&loop=1&dnt=1&title=0&byline=0&portrait=0` : `https://player.vimeo.com/video/${id}?background=1&autoplay=1&loop=1&muted=1&dnt=1`;
+  if (k === 'y') return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=${sound ? 0 : 1}&loop=1&playlist=${id}&controls=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&disablekb=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}${st ? '&start=' + st : ''}`;
+  return `https://player.vimeo.com/video/${id}?autoplay=1&loop=1&muted=${sound ? 0 : 1}&controls=0&title=0&byline=0&portrait=0&dnt=1&playsinline=1`;
 };
 function caseHTML(ri, ci) {
   const r = R[ri], c = r.cases[ci]; let n = 0; const N_ = () => `style="--n:${n++}"`;
-  const vols = r.cases.length > 1 ? `<div class="vols" ${N_()}>${r.cases.map((x, j) => `<button data-case="${ri}.${j}" class="${j === ci ? 'on' : ''}">${x.key && x.key.t === 'img' ? `<img src="${A(x.key.s)}" alt="">` : ''}${x.vol} · ${esc(x.title)}</button>`).join('')}</div>` : '';
+  const vols = r.cases.length > 1 ? `<div class="vols" ${N_()}>${r.cases.map((x, j) => `<button data-case="${ri}.${j}" class="${j === ci ? 'on' : ''}">${x.key && x.key.t === 'img' ? `<img src="${A(x.key.s)}" alt="">` : ''}${esc(x.title)}</button>`).join('')}</div>` : '';
   const filmbar = c.film ? `<div ${N_()}>${filmTile(c.film, 'f', true)}</div>` : '';
   const meta = `<dl class="meta ${c.meta.length === 3 ? 'n3' : ''}" ${N_()}>${c.meta.map(([k, v], j) => `<div class="${j === 0 && c.meta.length === 3 ? 'w' : ''}"><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
   const brief = `<div class="brief ${c.insight ? 'n3' : ''}" ${N_()}>
@@ -192,19 +237,28 @@ function caseHTML(ri, ci) {
       ${c.insight ? `<div class="card"><span class="ch-k">Insight</span><p class="big">${esc(c.insight)}</p></div>` : ''}
       <div class="card idea"><span class="ch-k">The idea</span><p class="big">${esc(c.idea)}</p></div></div>`;
   const chaps = c.chapters.map(ch => {
-    if (ch.quote) return `<section class="chap solo" ${N_()}><div class="chap-t quote" style="grid-column:1/-1"><p>“${esc(ch.quote[0])}”</p><cite>— ${esc(ch.quote[1])}</cite></div></section>`;
+    if (ch.quote) return `<section class="chap solo" ${N_()}><div class="chap-t quote" style="grid-column:1/-1"><p>“${esc(ch.quote[0])}”</p><cite>${esc(ch.quote[1])}</cite></div></section>`;
     if (ch.credits) return `<section class="chap" ${N_()}><div class="chap-t"><span class="ch-k">${ch.k}</span></div><div class="chap-m"><dl class="credits">${ch.credits.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl></div></section>`;
-    const txt = `<div class="chap-t"><span class="ch-k">${esc(ch.k)}</span>${ch.h ? `<h3>${esc(ch.h)}</h3>` : ''}${ch.p ? `<p>${esc(ch.p)}</p>` : ''}${ch.link ? `<a class="lk" href="${ch.link[1]}" target="_blank" rel="noopener">${ch.link[0]} ↗</a>` : ''}</div>`;
-    const stats = ch.stats ? `<div class="stats f">${ch.stats.map(([b, s]) => `<div><b>${b}</b><span>${esc(s)}</span></div>`).join('')}</div>` : '';
+    const txt = `<div class="chap-t"><span class="ch-k">${esc(ch.k)}</span>${ch.h ? `<h3>${esc(ch.h)}</h3>` : ''}${ch.p ? `<p>${esc(ch.p)}</p>` : ''}${ch.chips ? `<ul class="chips">${ch.chips.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${ch.link ? `<a class="lk" href="${ch.link[1]}" target="_blank" rel="noopener">${ch.link[0]} ↗</a>` : ''}</div>`;
+    const stats = ch.stats ? `<div class="stats n${ch.stats.length}">${ch.stats.map(([b, s]) => `<div><b>${b}</b><span>${esc(s)}</span></div>`).join('')}</div>` : '';
+    if (ch.slide && ch.m) {
+      const n = ch.m.length;
+      return `<section class="chap" ${N_()}>${txt}<div class="chap-m"><div class="slider"><div class="track">${ch.m.map(m => media({ ...m, span: 'f' })).join('')}</div>
+        <div class="snav"><button class="sp" type="button" aria-label="Previous">←</button><span class="sc">1 / ${n}</span><button class="sn" type="button" aria-label="Next">→</button></div></div></div></section>`;
+    }
     const ms = (ch.m || []).map(media).join('');
     if (!ms && !stats) return `<section class="chap solo" ${N_()}>${txt}</section>`;
-    return `<section class="chap" ${N_()}>${txt}<div class="chap-m"><div class="grid">${stats}${ms}</div></div></section>`;
+    return `<section class="chap" ${N_()}>${txt}<div class="chap-m">${stats}${ms ? `<div class="grid">${ms}</div>` : ''}</div></section>`;
   }).join('');
   const fi = FLAT.findIndex(f => f.ri === ri && f.ci === ci), nx = FLAT[(fi + 1) % FLAT.length], nr = R[nx.ri], nc = nr.cases[nx.ci];
-  const nimg = nc.key && nc.key.t === 'img' ? A(nc.key.s) : nr.cover;
-  const next = `<button class="next" data-case="${nx.ri}.${nx.ci}" style="--ncol:${nr.color};--non:${onCol(nr.color)}" ${N_()}><img src="${nimg}" alt="" loading="lazy"><span class="ni"><small>Next · GW-${nr.no} · ${esc(nr.brand)}</small><b>${esc(nc.title)}</b><em>→</em></span></button>`;
+  const order = []; for (let k = 1; k < FLAT.length; k++) order.push(FLAT[(fi + k) % FLAT.length]);
+  const art = f => { const rr = R[f.ri], cc = rr.cases[f.ci]; return f.ci > 0 && cc.key && cc.key.t === 'img' ? A(cc.key.s) : rr.cover; };
+  const next = `<section class="upnext" style="--ncol:${nr.color};--non:${onCol(nr.color)}" ${N_()}>
+    <div class="un-in"><span class="un-k">End of ${esc(c.title)} · Up next</span>
+    <button class="un-lead" data-case="${nx.ri}.${nx.ci}"><img src="${art(nx)}" alt=""><span><small>${esc(nr.brand)}</small><b>${esc(nc.title)}</b><em>Play next →</em></span></button>
+    <div class="un-crate" role="list">${order.slice(1).map(f => { const rr = R[f.ri], cc = rr.cases[f.ci]; return `<button role="listitem" data-case="${f.ri}.${f.ci}" style="--c:${rr.color}"><img src="${art(f)}" alt="" loading="lazy"><span>${esc(rr.brand)}<br><i>${esc(cc.title)}</i></span></button>`; }).join('')}</div></div></section>`;
   return `${vols}<header class="head"><div class="hd-logo" ${N_()}>${c.logo}</div><h1 class="hd-title" ${N_()}>${esc(c.title)}</h1><p class="hd-sub" ${N_()}>${esc(c.sub)}</p></header>
-    <div class="key" ${N_()}>${media(c.key)}</div>${filmbar}${meta}${brief}${chaps}${next}`;
+    ${c.key ? `<div class="key" ${N_()}>${media(c.key)}</div>` : ''}${filmbar}${meta}${brief}${chaps}${next}`;
 }
 function paint(ri, ci) {
   const r = R[ri], c = r.cases[ci], t = c.theme;
@@ -212,10 +266,12 @@ function paint(ri, ci) {
   cs.style.setProperty('--cbg', t.bg); cs.style.setProperty('--cfg', t.fg); cs.style.setProperty('--ccard', t.card);
   cs.style.setProperty('--cacc', t.acc); cs.style.setProperty('--cacc-on', onCol(t.acc));
   document.querySelector('meta[name=theme-color]').content = t.bg;
-  const crumbs = [['Work', 'crate'], [r.brand, r.cases.length > 1 ? `${ri}.0` : null]];
-  if (r.cases.length > 1) crumbs.push([c.title, null]);
-  $('#crumbs').innerHTML = crumbs.map(([l, a], j) => `<li>${a ? `<button ${a === 'crate' ? 'data-go="crate"' : `data-case="${a}"`}>${esc(l)}</button>` : esc(l)}</li>`).join('');
+  const strip = $('#cthumbs');
+  strip.innerHTML = R.map((x, k) => `<button data-case="${k}.0" class="${k === ri ? 'on' : ''}" aria-label="${esc(x.brand)}" ${k === ri ? 'aria-current="page"' : ''}><img src="${x.cover}" alt=""><span>${esc(x.brand)}</span></button>`).join('');
+  requestAnimationFrame(() => { const on = $('button.on', strip); if (on) strip.scrollTo({ left: on.offsetLeft - strip.clientWidth / 2 + on.offsetWidth / 2, behavior: 'smooth' }); });
   zine.innerHTML = caseHTML(ri, ci);
+  tidy(zine);
+  if (window.__neon) window.__neon();
   scroller.scrollTop = 0;
   watchLoops();
   location.hash = c.id;
@@ -238,13 +294,13 @@ function openCase(ri, ci, fromEl) {
   cs.classList.add('instant'); clipTo(from, 4); cs.hidden = false;
   void cs.offsetWidth; cs.classList.remove('instant');
   clipTo({ top: 0, left: 0, right: innerWidth, bottom: innerHeight }, 0);
-  setPill('crate', true);
+  setPill('crate', true); app.dataset.view = 'case';
 }
 function closeCase() {
   if (cs.hidden) return;
   const ri = open ? open.ri : cur; const tgt = wallMQ.matches ? $('.cov', recs[ri]) : $('.front', sleeves[ri]);
   clipTo(tgt.getBoundingClientRect(), 4);
-  pauseLoops();
+  pauseLoops(); app.dataset.view = 'crate';
   setTimeout(() => { cs.hidden = true; zine.innerHTML = ''; open = null; history.replaceState(null, '', location.pathname); document.querySelector('meta[name=theme-color]').content = '#0F0E0D'; }, 640);
 }
 function syncCrate(ri) { unflip(); if (cur !== ri) { pos = target = ri; render(); } }
@@ -253,8 +309,10 @@ function stepCase(n) {
   const fi = FLAT.findIndex(f => f.ri === open.ri && f.ci === open.ci), f = FLAT[(fi + n + FLAT.length) % FLAT.length];
   openCase(f.ri, f.ci);
 }
-$('#cPrev').onclick = () => stepCase(-1); $('#cNext').onclick = () => stepCase(1);
 
+
+/* sliders: keep the counter in step */
+zine.addEventListener('scroll', e => { const tr = e.target; if (!tr.classList || !tr.classList.contains('track')) return; const n = tr.children.length, k = Math.round(tr.scrollLeft / tr.clientWidth) + 1; const c = tr.parentNode.querySelector('.sc'); if (c) c.textContent = `${Math.min(n, k)} / ${n}`; }, true);
 /* loops play only while on screen */
 let io, fio;
 function watchLoops() {
@@ -267,15 +325,33 @@ function watchLoops() {
   fio && fio.disconnect();
   fio = new IntersectionObserver(es => es.forEach(en => {
     const el = en.target; let f = el.querySelector('iframe');
-    if (en.isIntersecting) { if (blocked || f || el.classList.contains('still')) return; if (vimeoOK === false && el.dataset.live[0] === 'v') return stillFilm(el); f = document.createElement('iframe'); f.src = embedURL(el.dataset.live, false); f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.title = 'Film'; f.tabIndex = -1; f.onload = () => setTimeout(() => el.classList.add('live'), 700); el.appendChild(f); }
-    else if (f) { f.remove(); el.classList.remove('live'); }
+    if (en.isIntersecting) { if (blocked || f || el.classList.contains('still')) return; if (vimeoOK === false && el.dataset.live[0] === 'v') return stillFilm(el); mountFilm(el, false); }
+    else if (f) { f.remove(); el.classList.remove('live', 'sound'); soundUI(el, false); }
   }), { root: scroller, rootMargin: '150px 0px' });
   zine.querySelectorAll('[data-live]').forEach(el => { if (vimeoOK === false && el.dataset.live[0] === 'v') stillFilm(el); fio.observe(el); });
 }
 const pauseLoops = () => zine.querySelectorAll('video').forEach(v => v.pause());
+function mountFilm(el, sound) {
+  let f = el.querySelector('iframe'); if (f) f.remove();
+  f = document.createElement('iframe'); f.src = embedURL(el.dataset.live, sound); f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.title = 'Film'; f.tabIndex = -1;
+  f.onload = () => setTimeout(() => { el.classList.add('live'); if (el.classList.contains('sound')) ytCmd(f, true); }, 600); el.appendChild(f); return f;
+}
+const ytPost = (f, func, args = []) => { try { f.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*'); } catch (_) {} };
+function ytCmd(f, on) { if (on) { ytPost(f, 'unMute'); ytPost(f, 'setVolume', [100]); ytPost(f, 'playVideo'); } else ytPost(f, 'mute'); }
+function soundUI(el, on) { const b = el.querySelector('.snd'); if (!b) return; b.setAttribute('aria-pressed', on); b.querySelector('span').textContent = on ? 'Sound off' : 'Sound on'; }
+function setSound(el, on) {
+  el.classList.toggle('sound', on); soundUI(el, on);
+  const key = el.dataset.live, f = el.querySelector('iframe');
+  if (key[0] === 'v') { mountFilm(el, on); return; }
+  if (!f) { mountFilm(el, on); return; }
+  ytCmd(f, on);
+}
+function toggleSound(el) { const on = !el.classList.contains('sound'); zine.querySelectorAll('.m.film.sound').forEach(x => { if (x !== el) setSound(x, false); }); setSound(el, on); }
 
 /* clicks inside the case */
 cs.addEventListener('click', e => {
+  const snd = e.target.closest('.snd'); if (snd) return toggleSound(snd.closest('.m.film'));
+  const sb = e.target.closest('.sp, .sn'); if (sb) { const tr = sb.closest('.slider').querySelector('.track'); tr.scrollBy({ left: (sb.classList.contains('sn') ? 1 : -1) * tr.clientWidth, behavior: 'smooth' }); return; }
   const b = e.target.closest('[data-case],[data-film],[data-zoom],[data-go]'); if (!b) return;
   if (b.dataset.go === 'crate') return closeCase();
   if (b.dataset.case) { const [ri, ci] = b.dataset.case.split('.').map(Number); return openCase(ri, ci); }
@@ -308,21 +384,21 @@ $('#vClose').onclick = $('#viewer').onclick = () => { $('#viewer').hidden = true
 
 /* =============================================================== INDEX */
 $('#ixN').textContent = `${N} records · ${FLAT.length} cases`;
-$('#ixList').innerHTML = R.map((r, i) => `<li class="ix-rec"><button class="ix-row" data-case="${i}.0"><img src="${r.cover}" alt="" loading="lazy"><span><b>${esc(r.brand)}</b><small>${esc(r.sub)} · ${esc(r.role)}</small></span><span class="ix-k">GW-${r.no}</span></button>
+$('#ixList').innerHTML = R.map((r, i) => `<li class="ix-rec"><button class="ix-row" data-case="${i}.0"><img src="${r.cover}" alt="" loading="lazy"><span><b>${esc(r.brand)}</b><small>${esc(r.sub)} · ${esc(r.role)}</small></span><span class="ix-k">${r.cases.length > 1 ? r.cases.length + ' vols' : ''}</span></button>
   ${r.cases.length > 1 ? `<div class="ix-vols">${r.cases.map((c, j) => `<button data-case="${i}.${j}">${c.vol} · ${esc(c.title)}</button>`).join('')}</div>` : ''}</li>`).join('');
 $('#index').addEventListener('click', e => { const b = e.target.closest('[data-case]'); if (!b) return;
   const [ri, ci] = b.dataset.case.split('.').map(Number); $('#index').hidden = true; openCase(ri, ci, cs.hidden ? (syncCrate(ri), sleeves[ri]) : null); });
 
 /* =============================================================== ABOUT (copy from georgewidodo.com/Info) */
-const CV = [['FA2024—', 'Independent', 'Creative Director · Bali & Singapore'], ['2026—', 'Panté', 'Founder & Creative Director · Bali'],
-  ['SP2023—FA2024', 'YouTube Creative Studio', 'Creative Lead · Singapore'], ['FA2021—SP2023', 'GOODSTUPH', 'Associate Content Director · Singapore'],
-  ['SP2019—SU2021', 'Instrument', 'Associate Design Director · Portland, OR'], ['SP2018—SP2019', 'ROSEWOOD Creative', 'Associate Content Director · Venice, CA'],
-  ['FA2017', 'Elephant', 'Visual Designer · Brooklyn, NY'], ['SU2017', 'Laundry Service', 'Art Director · Brooklyn, NY'], ['FA2016—SU2017', 'Annex88', 'Social Media Creative · New York, NY'],
-  ['FA2015—FA2016', 'The Martin Agency', 'Creative · New York, NY'], ['SU2015', 'Mother', 'Art Director · New York, NY'], ['FA2014', 'MullenLowe US', 'Junior Art Director · El Segundo, CA'], ['SU2014', 'David&Goliath', 'Art Director Intern · El Segundo, CA']];
+const CV = [['FA2024 to now', 'Independent', 'Creative Director · Bali & Singapore'], ['2026 to now', 'Panté', 'Founder & Creative Director · Bali'],
+  ['SP2023–FA2024', 'YouTube Creative Studio', 'Creative Lead · Singapore'], ['FA2021–SP2023', 'GOODSTUPH', 'Associate Content Director · Singapore'],
+  ['SP2019–SU2021', 'Instrument', 'Associate Design Director · Portland, OR'], ['SP2018–SP2019', 'ROSEWOOD Creative', 'Associate Content Director · Venice, CA'],
+  ['FA2017', 'Elephant', 'Visual Designer · Brooklyn, NY'], ['SU2017', 'Laundry Service', 'Art Director · Brooklyn, NY'], ['FA2016–SU2017', 'Annex88', 'Social Media Creative · New York, NY'],
+  ['FA2015–FA2016', 'The Martin Agency', 'Creative · New York, NY'], ['SU2015', 'Mother', 'Art Director · New York, NY'], ['FA2014', 'MullenLowe US', 'Junior Art Director · El Segundo, CA'], ['SU2014', 'David&Goliath', 'Art Director Intern · El Segundo, CA']];
 const ACC = [['SP2020', 'Webby Awards · 2 Honorees', 'Instagram Website Redesign, for Best Homepage & Use of Photography'], ['SP2015', 'D&AD New Blood · Yellow Pencil', 'Airbnb “Be Someone Else”'], ['FA2014', 'One Club Young Ones · Merit', 'Artbox.org'], ['SU2013', 'Addys Awards · Silver Medal', 'Nikon “Honeymoon”']];
-const FACTS = [['about/space.webp', 'I once aspired to be a spacesuit designer.', 'I was first on a path to be a space engineer. I aced physics in high school. Until I discovered an old NASA archive book and became obsessed with spacesuit design. And then, advertising happened. (I know — it’s anti-climactic)'],
+const FACTS = [['about/space.webp', 'I once aspired to be a spacesuit designer.', 'I was first on a path to be a space engineer. I aced physics in high school. Until I discovered an old NASA archive book and became obsessed with spacesuit design. And then, advertising happened. (I know, it’s anti-climactic.)'],
   ['about/chef.webp', 'I occasionally host personal, private dinners.', 'It started with my obsession with handcrafted pastas and cutting fish with Yanagibas. Then friends started inviting me to their kitchens to host private dinners.'],
-  ['about/scent.webp', 'I am hyperosmic and collect fragrances.', 'Out of all five (six) senses — I connect most deeply with smell. I collect essences, candles, perfumes, incenses from all my travels around the world as sensory, sentimental artifacts.']];
+  ['about/scent.webp', 'I am hyperosmic and collect fragrances.', 'Out of all five (six) senses, I connect most deeply with smell. I collect essences, candles, perfumes, incenses from all my travels around the world as sensory, sentimental artifacts.']];
 let aboutBuilt = false;
 function openAbout() {
   closeOverlays(true);
@@ -335,15 +411,15 @@ function openAbout() {
     <section class="ab-sec"><h3>Random facts (in his own words)</h3><div class="facts">${FACTS.map(([s, b, p]) => `<article class="fact"><img src="a/${s}" alt="" loading="lazy"><div><b>${b}</b><p>${p}</p></div></article>`).join('')}</div></section>
     <section class="ab-sec"><h3>Experience</h3><ol class="cv">${CV.map(([y, b, e]) => `<li><span>${y}</span><b>${b}</b><em>${e}</em></li>`).join('')}</ol></section>
     <section class="ab-sec"><h3>Accolades</h3><ol class="cv">${ACC.map(([y, b, e]) => `<li><span>${y}</span><b>${b}</b><em>${e}</em></li>`).join('')}</ol></section>
-    <section class="ab-sec"><h3>Education</h3><ol class="cv"><li><span>FA2012—SP2015</span><b>ArtCenter College of Design</b><em>BFA Advertising, with honors · Pasadena, CA</em></li><li><span>FA2010—SU2012</span><b>Otis College of Art &amp; Design</b><em>Communication Arts · Los Angeles, CA</em></li></ol></section></div>`; }
+    <section class="ab-sec"><h3>Education</h3><ol class="cv"><li><span>FA2012–SP2015</span><b>ArtCenter College of Design</b><em>BFA Advertising, with honors · Pasadena, CA</em></li><li><span>FA2010–SU2012</span><b>Otis College of Art &amp; Design</b><em>Communication Arts · Los Angeles, CA</em></li></ol></section></div>`; }
   ab.hidden = false; ab.scrollTop = 0; setPill('about');
 }
 
 /* =============================================================== PILL */
-function setPill(k, keep) { document.querySelectorAll('#pill button').forEach(b => b.classList.toggle('on', b.dataset.go === k)); }
+function setPill(k, keep) { document.querySelectorAll('#pill button[data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === k)); if (!keep) app.dataset.view = cs.hidden ? k : 'case'; }
 function closeOverlays(keepCase) { $('#index').hidden = true; $('#about').hidden = true; if (!keepCase) {} }
 $('#pill').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return; const k = b.dataset.go;
+  const b = e.target.closest('button[data-go]'); if (!b) return; const k = b.dataset.go;
   if (k === 'crate') { $('#index').hidden = true; $('#about').hidden = true; closeCase(); setPill('crate'); }
   if (k === 'index') { const on = $('#index').hidden; $('#about').hidden = true; $('#index').hidden = !on; setPill(on ? 'index' : 'crate'); }
   if (k === 'about') { if ($('#about').hidden) openAbout(); else { $('#about').hidden = true; setPill('crate'); } }
@@ -353,8 +429,9 @@ $('#pill').addEventListener('click', e => {
 zine.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.film) e.target.click(); });
 addEventListener('keydown', e => {
   if (!$('#viewer').hidden || !$('#theater').hidden) { if (e.key === 'Escape') { $('#viewer').hidden = true; $('#thClose').click(); } return; }
-  if (!cs.hidden) { if (e.key === 'Escape') closeCase(); if (e.key === 'ArrowRight') stepCase(1); if (e.key === 'ArrowLeft') stepCase(-1); return; }
+  if (!cs.hidden) { if (e.key === 'Escape') closeCase(); return; }
   if (!$('#index').hidden || !$('#about').hidden) { if (e.key === 'Escape') { $('#index').hidden = $('#about').hidden = true; setPill('crate'); } return; }
+  if (isTab() && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { step(e.key === 'ArrowRight' ? 1 : -1); return; }
   if (e.key === 'ArrowDown') step(1); else if (e.key === 'ArrowUp') step(-1);
   else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') setFlip(cur, flipped !== cur);
   else if (e.key === 'Enter') openCase(cur, 0, sleeves[cur]);
@@ -370,6 +447,7 @@ clock(); setInterval(clock, 30000);
 /* boot */
 addEventListener('resize', render);
 pos = -1.4; target = 0; render(); kick();
+if (isTab()) $('#hintT').textContent = 'Swipe up for the back cover';
 // teach the swipe once: nudge the record and show the hint
 setTimeout(() => { $('#hint').classList.add('on'); if (!store.flipped) { sleeves[cur].classList.add('nudge'); setTimeout(() => sleeves[cur].classList.remove('nudge'), 1700); } }, 1300);
 // deep link: #ichigo etc.
@@ -387,41 +465,71 @@ wallMQ.addEventListener('change', () => setAmb(wallMQ.matches || cur < 0 ? AMB0 
 $('#shelves').addEventListener('pointerover', e => { const b = e.target.closest('.rec'); if (b) setAmb(PAL[+b.dataset.i % PAL.length]); });
 $('#shelves').addEventListener('pointerleave', () => setAmb(AMB0));
 
-/* GW Records: tap the logo and it bounces round the screen like a DVD screensaver */
+/* ======================================================= GW RECORDS (logo)
+   DVD-style GW over a spinning disc in the same colour. Its neon picks the
+   project colour, pushed lighter or darker until it clears 3:1 contrast with
+   whatever sits behind it. Tap: it bounces like a DVD screensaver. Two
+   minutes without a touch: it starts bouncing on its own. */
+const gwrHTML = sc => `<span class="gwr" style="--s:${sc}"><span class="in"><b class="gw">GW</b><span class="disc" aria-hidden="true"><span class="tilt"><span class="cd"></span><span class="glint"></span></span></span><svg class="rcd" viewBox="0 0 200 16" aria-hidden="true"><text x="1" y="13" textLength="198" lengthAdjust="spacing">RECORDS</text></svg><i class="sp a"></i><i class="sp b"></i><i class="sp c"></i><i class="sp d"></i></span></span>`;
+$('#wallSign').innerHTML = gwrHTML('var(--LS)');
+$('#pillLogo').innerHTML = gwrHTML('.27');
+const rgb = h => { const n = parseInt(h.replace('#', '').slice(0, 6), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
+const hex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+const L = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; const [r, g, b] = c.map(f); return .2126 * r + .7152 * g + .0722 * b; };
+const contrast = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+function neonFor(col, bg) {
+  const c = rgb(col), b = rgb(bg), dark = L(b) < .3, to = dark ? [255, 255, 255] : [20, 18, 16];
+  for (let t = 0; t <= .9; t += .06) { const m = c.map((v, k) => v + (to[k] - v) * t); if (contrast(m, b) >= 3.2) return hex(m); }
+  return hex(to);
+}
+window.__neon = () => {
+  const ri = open ? open.ri : (cur < 0 ? 0 : cur), base = R[ri].color;
+  const pl = $('#pillLogo .gwr'); if (pl) pl.style.setProperty('--neon', neonFor(base, '#1C1A18'));
+  const ws = $('#wallSign .gwr'); if (ws) ws.style.setProperty('--neon', neonFor(window.__wallCol || '#FF3B2F', app.dataset.theme === 'day' ? '#EEE7DB' : '#120E0C'));
+};
+$('#shelves').addEventListener('pointerover', e => { const b = e.target.closest('.rec'); if (b) { window.__wallCol = R[+b.dataset.i].color; window.__neon(); } });
+$('#shelves').addEventListener('pointerleave', () => { window.__wallCol = null; window.__neon(); });
+new MutationObserver(() => window.__neon()).observe(app, { attributes: true, attributeFilter: ['data-theme'] });
+window.__neon();
 (() => {
-  const COLS = ['#FF3B2F', '#F2C14E', '#7FD7FF', '#FF5FB0', '#5EE08A', '#F3EAD8'];
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  let fly = null, src = null, raf = 0, x = 0, y = 0, vx = 150, vy = 115, ci = 0, last = 0;
+  let fly = null, src = null, auto = false, raf = 0, x = 0, y = 0, vx = 150, vy = 115, last = 0, hue = 0;
   const step = t => {
     const dt = Math.min(.05, (t - (last || t)) / 1000); last = t;
     const W = innerWidth - fly.offsetWidth, H = innerHeight - fly.offsetHeight;
     x += vx * dt; y += vy * dt; let hit = false;
     if (x <= 0 || x >= W) { vx = -vx; x = Math.max(0, Math.min(W, x)); hit = true; }
     if (y <= 0 || y >= H) { vy = -vy; y = Math.max(0, Math.min(H, y)); hit = true; }
-    if (hit) fly.style.setProperty('--neon', COLS[ci = (ci + 1) % COLS.length]);
+    if (hit) { hue = (hue + 1) % N; fly.style.setProperty('--neon', neonFor(R[hue].color, '#141210')); }
     fly.style.transform = `translate(${x}px,${y}px)`;
     raf = requestAnimationFrame(step);
   };
   const land = () => {
-    cancelAnimationFrame(raf);
+    if (!fly) return; cancelAnimationFrame(raf);
     const r = src.getBoundingClientRect(), f = fly, s = src;
-    f.style.transition = 'transform .7s cubic-bezier(.2,.8,.2,1)';
-    f.style.transform = `translate(${r.left}px,${r.top}px)`;
-    fly = null;
+    f.style.transition = 'transform .7s cubic-bezier(.2,.8,.2,1)'; f.style.transform = `translate(${r.left}px,${r.top}px)`;
+    fly = null; auto = false;
     setTimeout(() => { f.remove(); s.classList.remove('gwr-ghost'); }, 720);
   };
-  const launch = logo => {
-    if (fly || still.matches) return;
-    src = logo; const r = logo.getBoundingClientRect();
-    fly = logo.cloneNode(true); fly.classList.add('fly'); fly.style.setProperty('--s', getComputedStyle(logo).getPropertyValue('--s').trim()); fly.style.setProperty('--neon', getComputedStyle(logo).color); COLS.unshift(getComputedStyle(logo).color); COLS.length = 7;
+  const launch = (logo, isAuto) => {
+    if (fly || still.matches || !logo || !logo.offsetWidth) return;
+    src = logo; auto = !!isAuto; const r = logo.getBoundingClientRect(), cs_ = getComputedStyle(logo);
+    fly = logo.cloneNode(true); fly.classList.add('fly'); fly.style.setProperty('--s', cs_.getPropertyValue('--s').trim()); fly.style.setProperty('--neon', cs_.color);
     fly.setAttribute('role', 'button'); fly.tabIndex = 0; fly.setAttribute('aria-label', 'Bouncing GW Records logo. Tap to send it home.');
-    x = r.left; y = r.top; vx = (Math.random() < .5 ? -1 : 1) * 150; vy = 115; last = 0;
+    x = r.left; y = r.top; vx = (Math.random() < .5 ? -1 : 1) * 150; vy = -115; last = 0; hue = open ? open.ri : Math.max(0, cur);
     fly.style.transform = `translate(${x}px,${y}px)`;
     document.body.appendChild(fly); logo.classList.add('gwr-ghost');
     fly.addEventListener('click', land);
     raf = requestAnimationFrame(step);
   };
-  ['#wallSign', '#brand'].forEach(sel => { const b = $(sel); if (b) b.addEventListener('click', e => { e.preventDefault(); fly ? land() : launch(b.querySelector('.gwr')); }); });
+  const visibleLogo = () => { const w = $('#wallSign .gwr'); return w && w.offsetWidth ? w : $('#pillLogo .gwr'); };
+  ['#wallSign', '#pillLogo'].forEach(sel => $(sel).addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); fly ? land() : launch($(sel + ' .gwr')); resetIdle(); }));
+  let idle = 0;
+  const resetIdle = () => { clearTimeout(idle); idle = setTimeout(() => { if (!document.hidden) launch(visibleLogo(), true); }, 120000); };
+  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => addEventListener(ev, e => { if (auto && fly && !(e.target.closest && e.target.closest('.fly'))) land(); resetIdle(); }, { passive: true, capture: true }));
+  addEventListener('scroll', resetIdle, { passive: true, capture: true });
   addEventListener('keydown', e => { if (e.key === 'Escape' && fly) land(); });
+  resetIdle();
+  window.__gwBounce = () => launch(visibleLogo(), true);
 })();
 })();
