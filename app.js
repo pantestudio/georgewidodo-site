@@ -34,6 +34,25 @@ function tidy(root) {
 }
 const dim = p => DIM[p] || (p.endsWith('.jpg') && DIM[p.replace('.jpg', '.mp4')]) || null;
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+/* =============================================================== OBI (Japanese LP strip) */
+const obiHTML = (r, i) => { const o = r.obi; if (!o) return '';
+  const tl = [...o.t].length, al = [...o.a].length, H = o.st === 'sticker' ? 58 : 64, cap = o.lat ? 10.5 : 9.6;
+  const W = (o.st === 'film' ? 7.4 : 10.6) - (o.st === 'panel' ? 1.8 : 0);
+  let as = Math.min(3.3, 20 / al), ts = Math.min(cap, W, (H - 9 - al * as) / tl), two = ts < 6.4;
+  if (two) { as = Math.min(2.6, (H - 6) / al); ts = Math.min(cap, (H - 6) / tl, W + 2.4 - (o.st === 'panel' ? .9 : 1) - as); }
+  const A_ = `<span class="ob-a">${o.a}</span>`, out = two && o.st === 'panel';
+  return `<div class="obi st-${o.st}" style="--oc:${o.c};--ok:${o.k};--ts:${ts.toFixed(2)}cqw;--as:${as.toFixed(2)}cqw" aria-hidden="true">
+    <div class="ob-top"><span>GWR-${String(i + 1).padStart(3, '0')}</span><span>¥${o.y}</span></div>
+    <div class="ob-lg"><i style="--m:url(a/ob/lg-${o.lg}.png)"></i></div>
+    <div class="ob-main">
+      ${two ? (out ? `<div class="ob-ax">${A_}</div>` : '') : `<ul class="ob-tr">${o.tr.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`}
+      <div class="ob-pn${two ? ' two' : ''}"><b class="ob-t${o.lat ? ' lat' : ''}">${o.t}</b>${out ? '' : '<i class="ob-sl"></i>' + A_}</div>
+      <p class="ob-d${o.jp ? ' jp' : ''}">${esc(o.d)}</p>
+    </div>
+    <div class="ob-ft"><b class="ob-gw">GW RECORDS</b><span class="ob-g">${o.g}</span></div>
+  </div>`; };
+const artOf = r => r.obi ? r.obi.art : r.cover;
+
 // flat list of every case, for prev / next
 const FLAT = []; R.forEach((r, ri) => r.cases.forEach((c, ci) => FLAT.push({ ri, ci })));
 const lum = hex => { const n = parseInt(hex.slice(1), 16); return (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; };
@@ -48,7 +67,7 @@ const sleeves = R.map((r, i) => {
   el.style.cssText = `--c:${r.color};--sp:${r.spine};--on:${r.on}`;
   const tracks = r.cases.map((c, j) => `<li><button data-case="${i}.${j}"><i>${c.vol || 'A' + (j + 1)}</i><b>${esc(c.title)}</b></button></li>`).join('');
   el.innerHTML = `<div class="flip">
-    <div class="face front"><img src="${r.cover}" alt="" draggable="false" ${i > 2 ? 'loading="lazy"' : ''}><div class="spine"><b>${esc(r.brand)}</b></div><i class="shade"></i></div><i class="edge l"><b>${esc(r.brand)}</b></i><i class="edge r"><b>${esc(r.brand)}</b></i><i class="edge t"><b>${esc(r.brand)}</b></i>
+    <div class="face front"><img src="${artOf(r)}" alt="" draggable="false" ${i > 2 ? 'loading="lazy"' : ''}>${obiHTML(r, i)}<div class="spine"><b>${esc(r.brand)}</b></div><i class="shade"></i></div><i class="edge l${r.obi ? ' ob' : ''}" ${r.obi ? `style="--oc:${r.obi.c};--ok:${r.obi.k}"` : ''}><b>${r.obi ? r.obi.t : esc(r.brand)}</b></i><i class="edge r"><b>${esc(r.brand)}</b></i><i class="edge t"><b>${esc(r.brand)}</b></i>
     <div class="face back"><div class="bh"><span>Side A</span><span>${r.cases.length > 1 ? r.cases.length + ' volumes' : ''}</span></div>
       <h4>${esc(r.brand)}</h4><ol>${tracks}</ol>
       <div class="bf"><span>${esc(r.role)}<br>${esc(r.sub)}</span><button data-case="${i}.0">Open →</button></div></div>
@@ -65,7 +84,7 @@ const recs = [];
   const rows = N > 4 ? [R.slice(0, Math.ceil(N / 2)), R.slice(Math.ceil(N / 2))] : [R];
   let i = 0;
   $('#shelves').innerHTML = rows.map(row => `<div class="shelf">${row.map(r => { const k = i++; const c = r.cases[0];
-    return `<button class="rec" data-i="${k}" style="--c:${r.color}" aria-label="Open ${esc(r.brand)}: ${esc(c.title)}"><span class="cov"><img src="${r.cover}" alt="" loading="${k < 4 ? 'eager' : 'lazy'}" decoding="async"></span><span class="tag"><span>${esc(r.brand)}</span><span>${r.cases.length > 1 ? r.cases.length + ' vols' : ''}</span></span></button>`; }).join('')}</div>`).join('');
+    return `<button class="rec" data-i="${k}" style="--c:${r.color}" aria-label="Open ${esc(r.brand)}: ${esc(c.title)}"><span class="cov"><img src="${artOf(r)}" alt="" loading="${k < 4 ? 'eager' : 'lazy'}" decoding="async">${obiHTML(r, k)}</span><span class="tag"><span>${esc(r.brand)}</span><span>${r.cases.length > 1 ? r.cases.length + ' vols' : ''}</span></span></button>`; }).join('')}</div>`).join('');
   document.querySelectorAll('.rec').forEach(b => recs[+b.dataset.i] = b);
   const np = $('#npT');
   $('#shelves').addEventListener('pointerover', e => { const b = e.target.closest('.rec'); if (!b) return; const r = R[+b.dataset.i]; app.style.setProperty('--acc', r.color); np.textContent = `${r.brand} · ${r.cases.map(c => c.title).join(' / ')}`; });
@@ -491,7 +510,7 @@ addEventListener('resize', () => { render(); if (!cs.hidden && open) { cs.classL
 pos = -1.4; target = 0; render();
 (() => {
   const boot = $('#boot'), pct = $('#bootP'), bar = $('#bootB');
-  const jobs = [...new Set(R.map(r => r.cover))].map(src => new Promise(res => { const im = new Image(); im.onload = im.onerror = res; im.src = src; }));
+  const jobs = [...new Set(R.map(artOf))].map(src => new Promise(res => { const im = new Image(); im.onload = im.onerror = res; im.src = src; }));
   jobs.push(document.fonts ? document.fonts.ready : Promise.resolve());
   let done = 0; const tick = () => { done++; const p = Math.round(done / jobs.length * 100); pct.textContent = p + '%'; bar.style.transform = `scaleX(${p / 100})`; };
   jobs.forEach(j => j.then(tick));

@@ -564,3 +564,54 @@ button:hover>.gwr .cd{animation-duration:.8s}
 @keyframes eq{0%,100%{height:4px}50%{height:15px}}
 .radio:not(.on) i:nth-child(2){height:6px}.radio:not(.on) i:nth-child(3){height:4px}.radio:not(.on) i:nth-child(4){height:7px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* =============================================================== OBI: Japanese LP strip, colour-matched per record */
+@font-face{font-family:"Dela Gothic One";src:url(fonts/DelaGothic-obi.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Zen Kaku";src:url(fonts/ZenKaku-obi.woff2) format("woff2");font-weight:700;font-display:swap}
+.face.front,.rec .cov{container-type:inline-size}
+.obi{position:absolute;z-index:1;left:0;top:0;bottom:0;width:20cqw;background:var(--oc);color:var(--ok);display:flex;flex-direction:column;align-items:stretch;
+  padding:1.6cqw 1.3cqw 1.5cqw;gap:1.3cqw;font-family:"Zen Kaku",var(--mono);line-height:1;overflow:hidden;
+  box-shadow:.35cqw 0 0 rgba(255,255,255,.18) inset,-.3cqw 0 .25cqw rgba(0,0,0,.18) inset,.6cqw 0 1.6cqw rgba(0,0,0,.38)}
+.obi::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:.5;
+  background:url(grain.png),linear-gradient(90deg,rgba(0,0,0,.08),rgba(255,255,255,0) 18%,rgba(255,255,255,0) 82%,rgba(0,0,0,.12))}
+.ob-top{display:flex;justify-content:space-between;font-family:var(--mono);font-size:1.32cqw;letter-spacing:.02em;white-space:nowrap;padding-bottom:1cqw;border-bottom:.18cqw solid currentColor}
+.ob-lg{flex:none;height:8.4cqw;display:flex;align-items:center;justify-content:center;border:.3cqw solid currentColor;padding:1.2cqw}
+.ob-lg i{display:block;width:100%;height:100%;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+.ob-main{flex:1;min-height:0;display:flex;gap:.9cqw;justify-content:space-between}
+.ob-pn{flex:none;writing-mode:vertical-rl;display:flex;align-items:center;gap:1cqw;padding:1.4cqw .9cqw;white-space:nowrap}
+.ob-t{font-family:"Dela Gothic One",Unbounded,sans-serif;font-weight:400;font-size:var(--ts);letter-spacing:.02em;line-height:1}
+.ob-t.lat{text-orientation:upright;font-family:Unbounded,sans-serif;font-weight:900;letter-spacing:-.06em}
+.ob-sl{display:block;width:.24cqw;height:4.5cqw;background:currentColor;transform:skewY(-38deg);flex:none}
+.ob-a{font-weight:700;font-size:var(--as);letter-spacing:.04em}
+.ob-d{flex:none;margin:0;writing-mode:vertical-rl;font-family:var(--serif);font-style:italic;font-size:2.15cqw;line-height:1.05;max-height:100%;overflow:hidden}
+.ob-d.jp{font-family:"Zen Kaku",sans-serif;font-style:normal;font-weight:700;font-size:1.9cqw;letter-spacing:.06em}
+.ob-tr{flex:none;list-style:none;margin:0;padding:0;writing-mode:vertical-rl;font-family:var(--mono);font-size:1.16cqw;line-height:1.25;text-transform:uppercase;letter-spacing:.02em;max-height:100%;overflow:hidden;opacity:.9}
+.ob-tr li{display:inline}.ob-tr li::before{content:"● "}
+.ob-ft{flex:none;display:flex;flex-direction:column;align-items:center;gap:1cqw;padding-top:1.1cqw;border-top:.18cqw solid currentColor}
+.ob-gw{font-family:Unbounded,sans-serif;font-weight:900;font-size:1.45cqw;letter-spacing:.06em;transform:skewX(-13deg);white-space:nowrap}
+.ob-g{font-weight:700;font-size:1.6cqw;padding:.45cqw 1.6cqw;border-radius:9cqw;background:var(--ok);color:var(--oc);white-space:nowrap;letter-spacing:.1em}
+/* panel: inked block holds the title, like a KISS pressing */
+.st-panel .ob-pn{background:var(--ok);color:var(--oc);flex:1;justify-content:flex-start;padding:2cqw .9cqw}
+.st-panel .ob-main{gap:.8cqw}
+/* sticker: round label seal for the logo */
+.st-sticker .ob-lg{height:auto;width:15.4cqw;aspect-ratio:1;align-self:center;border:none;border-radius:50%;background:var(--ok);color:var(--oc);padding:3.2cqw 2cqw;box-shadow:0 .4cqw .8cqw rgba(0,0,0,.25)}
+.st-sticker .ob-pn{flex:1;justify-content:center}
+/* solid: big title straight on the strip */
+.st-solid .ob-pn{flex:1;justify-content:center}
+/* film: sprocket holes down both edges, soundtrack style */
+.st-film{padding-left:3.1cqw;padding-right:3.1cqw}
+.st-film::before{content:"";position:absolute;top:0;bottom:0;left:.75cqw;right:.75cqw;pointer-events:none;
+  background:repeating-linear-gradient(180deg,var(--ok) 0 1.2cqw,transparent 1.2cqw 2.4cqw) left/1.3cqw 100% no-repeat,repeating-linear-gradient(180deg,var(--ok) 0 1.2cqw,transparent 1.2cqw 2.4cqw) right/1.3cqw 100% no-repeat;opacity:.85}
+.st-film .ob-lg{background:var(--ok);color:var(--oc);border:none}
+.st-film .ob-pn{flex:1;justify-content:center}
+/* small sleeves: keep it to logo, title and label */
+@container (max-width:300px){.ob-tr,.ob-d{display:none}.ob-top{font-size:1.7cqw}.ob-g{font-size:2cqw}}
+/* the obi wraps the spine too */
+.edge.l.ob{background:linear-gradient(90deg,color-mix(in srgb,var(--oc) 75%,#000),var(--oc) 30% 70%,color-mix(in srgb,var(--oc) 80%,#000))}
+.edge.l.ob b{color:var(--ok);font-family:"Dela Gothic One",sans-serif;font-weight:400;letter-spacing:.08em;text-transform:none;transform:none}
+.ob-pn.two{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:.9cqw}
+.ob-pn.two .ob-sl{display:none}
+.ob-pn.two .ob-a{padding-top:.6em}
+.ob-ax{flex:none;writing-mode:vertical-rl;padding-top:2cqw;white-space:nowrap}
+.ob-d:not(.jp),.ob-tr{text-orientation:sideways}
+.st-panel .ob-pn.two{align-items:center}

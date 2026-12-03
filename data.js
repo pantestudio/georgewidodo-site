@@ -22,6 +22,7 @@ window.RECORDS = [
 /* ---------------------------------------------------------------- 01 PANTÉ */
 { no: '01', brand: 'Panté', cover: 'a/cv/pante.jpg', color: '#0B3FBF', spine: '#0B3FBF', on: '#F4F0E7',
   sub: 'A recovery studio, from zero', role: 'Founder & Creative Director',
+  obi: {"t": "パンテ", "a": "ジョージ・ウィドド", "d": "Manual recovery for people who move", "tr": ["Concept", "Naming", "Identity", "Service design", "Architecture", "Training"], "g": "ブランド", "y": "2,026", "st": "panel", "c": "#EE6A2C", "k": "#141110", "lg": "pante", "art": "a/ob/pante.jpg"},
   cases: [{
     id: 'pante', title: 'A studio from zero', sub: 'Manual recovery for people who move',
     theme: { bg: '#0A2F9E', fg: '#F4F0E7', card: 'rgba(244,240,231,.08)', acc: '#FF7A2F' },
@@ -61,6 +62,7 @@ window.RECORDS = [
 /* ---------------------------------------------------------------- 02 YOUTUBE */
 { no: '02', brand: 'YouTube Music', cover: 'a/cv/ichigo.jpg', color: '#FF6B7F', spine: '#FF6B7F', on: '#2A0A10',
   sub: 'Project Ichigo-Song', role: 'Creative Lead',
+  obi: {"t": "イチゴソング", "a": "ユーチューブ・ミュージック", "d": "イチゴのための最高のプレイリスト", "jp": 1, "tr": ["Art direction", "Design", "Content"], "g": "音楽", "y": "2,023", "st": "sticker", "c": "#C8161D", "k": "#FFF1EA", "lg": "ytmusic", "art": "a/ob/ichigo.jpg"},
   cases: [{
     id: 'ichigo', title: 'いちごソング', sub: 'YouTube Music: Project Ichigo-Song',
     theme: { bg: '#FFE3E6', fg: '#2A0A10', card: 'rgba(255,255,255,.6)', acc: '#E8263F' },
@@ -87,6 +89,7 @@ window.RECORDS = [
 /* ---------------------------------------------------------------- YOUTUBE #SERIBUKARTINI */
 { no: '03', brand: 'YouTube', cover: 'a/cv/kartini.jpg', color: '#E85FA0', spine: '#E85FA0', on: '#2B0F1F',
   sub: '#SeribuKartini documentary', role: 'Creative Lead',
+  obi: {"t": "カルティニ", "a": "ユーチューブ", "d": "Seribu Kartini, a thousand Kartinis", "tr": ["Film", "Editorial", "Storytelling"], "g": "映画", "y": "2,024", "st": "film", "c": "#F5E6D3", "k": "#7C1F45", "lg": "youtube", "art": "a/ob/kartini.jpg"},
   cases: [{
     id: 'kartini', title: '#SeribuKartini', sub: 'A thousand Kartinis',
     theme: { bg: '#2B0F1F', fg: '#FBEFF3', card: 'rgba(251,239,243,.08)', acc: '#FF8FB5' },
@@ -110,6 +113,7 @@ window.RECORDS = [
 /* ---------------------------------------------------------------- ADIDAS ORIGINALS #TLKS */
 { no: '04', brand: 'adidas Originals', cover: 'a/cv/adidas.jpg', color: '#E8336D', spine: '#0D0D0D', on: '#F4F0E7',
   sub: '#TLKS at Miami Art Week', role: 'Social & Experiential',
+  obi: {"t": "TLKS", "lat": 1, "a": "アディダス・オリジナルス", "d": "The first digitally-sourced sneaker panel series", "tr": ["Social", "Chatbot", "Experiential"], "g": "体験", "y": "2,017", "st": "solid", "c": "#100D11", "k": "#FF4F8B", "lg": "adidas", "art": "a/ob/adidas.jpg"},
   cases: [{
     id: 'tlks', title: '#TLKS', sub: 'The first digitally-sourced sneaker panel series',
     theme: { bg: '#0E0D0D', fg: '#F4F0E7', card: 'rgba(244,240,231,.07)', acc: '#E8336D' },
@@ -133,6 +137,7 @@ window.RECORDS = [
 /* ---------------------------------------------------------------- 03 NIKE */
 { no: '05', brand: 'Nike', cover: 'a/cv/nike.jpg', color: '#C9B193', spine: '#16130F', on: '#F3EFE6',
   sub: 'Legacy & You Can’t Stop Us', role: 'Designer / ACD',
+  obi: {"t": "レガシー", "a": "ナイキ", "d": "Legacy Project · You Can’t Stop Us", "tr": ["Art direction", "Editorial", "Motion", "App design"], "g": "スポーツ", "y": "2,021", "st": "panel", "c": "#D8B999", "k": "#24160F", "lg": "nike", "art": "a/ob/nike.jpg"},
   cases: [{
     id: 'legacy', vol: 'A1', title: 'Legacy Project', sub: 'Nike Cities: Legacy Project',
     theme: { bg: '#EFE8DC', fg: '#16130F', card: 'rgba(255,255,255,.55)', acc: '#16130F' },
@@ -176,6 +181,7 @@ window.RECORDS = [
 /* ---------------------------------------------------------------- 04 APPLE MUSIC */
 { no: '06', brand: 'Apple Music', cover: 'a/cv/apple.jpg', color: '#FF5AD9', spine: '#0B0B0B', on: '#FF8BE6',
   sub: 'And Then', role: 'ACD / Producer',
+  obi: {"t": "アンド・ゼン", "a": "アップル・ミュージック", "d": "16 voice memos, animated", "tr": ["Concept", "2D animation", "Talent"], "g": "アニメ", "y": "2,018", "st": "panel", "c": "#E4DD5A", "k": "#3A1239", "lg": "applemusic", "art": "a/ob/apple.jpg"},
   cases: [{
     id: 'andthen', title: 'And Then', sub: 'Apple Music, “And Then”',
     theme: { bg: '#1C1030', fg: '#FFF2FB', card: 'rgba(255,242,251,.07)', acc: '#FF5AD9' },
@@ -199,6 +205,7 @@ window.RECORDS = [
 /* ---------------------------------------------------------------- 05 INSTAGRAM */
 { no: '07', brand: 'Instagram', cover: 'a/cv/instagram.jpg', color: '#3D86D9', spine: '#3D86D9', on: '#0B1A2B',
   sub: 'Visual Refresh', role: 'Assoc. Content Director',
+  obi: {"t": "インスタグラム", "a": "ビジュアル・リフレッシュ", "d": "about.instagram.com, redesigned", "tr": ["Art direction", "Motion", "UX"], "g": "ウェブ", "y": "2,019", "st": "sticker", "c": "#F4EFE9", "k": "#17121A", "lg": "instagram", "art": "a/ob/instagram.jpg"},
   cases: [{
     id: 'instagram', title: 'Visual Refresh', sub: 'about.instagram.com, redesigned',
     theme: { bg: '#F2EFEA', fg: '#151515', card: 'rgba(255,255,255,.7)', acc: '#D62F7A' },
@@ -219,6 +226,7 @@ window.RECORDS = [
 /* ---------------------------------------------------------------- 06 QUIBI */
 { no: '08', brand: 'Quibi', cover: 'a/cv/quibi.jpg', color: '#7A5CF0', spine: '#7A5CF0', on: '#120A33',
   sub: 'Brand launch', role: 'Designer / ACD',
+  obi: {"t": "クイビ", "a": "ブランド・ローンチ", "d": "Bite-sized premium originals, exclusively on mobile", "tr": ["Art direction", "Graphic design", "Motion", "Social"], "g": "モバイル", "y": "2,020", "st": "solid", "c": "#6B4FE0", "k": "#FFFFFF", "lg": "quibi", "art": "a/ob/quibi.jpg"},
   cases: [{
     id: 'quibi', title: 'Brand Launch', sub: 'Bite-sized premium originals, exclusively on mobile',
     theme: { bg: '#120A33', fg: '#F1ECFF', card: 'rgba(241,236,255,.07)', acc: '#9C84FF' },
