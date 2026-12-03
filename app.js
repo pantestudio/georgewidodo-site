@@ -10,7 +10,7 @@ fetch('https://player.vimeo.com/api/player.js', { mode: 'no-cors', cache: 'no-st
 function stillFilm(el) {
   const f = el.querySelector('iframe'); if (f) f.remove(); el.classList.remove('live');
   if (!el.querySelector(':scope > img')) { const g = el.closest('.grid, .track'); el.remove(); if (g) tidy(g.closest('.zine') || document); return; }
-  el.classList.add('still'); const b = el.querySelector('.snd'); if (b) b.remove();
+  el.classList.add('still'); el.querySelectorAll('.snd, .fc').forEach(b => b.remove());
 }
 /* grids: a half-width tile left alone on its row becomes full width; empty chapters drop their media column */
 function tidy(root) {
@@ -37,20 +37,34 @@ const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 /* =============================================================== OBI (Japanese LP strip) */
 const obiHTML = (r, i) => { const o = r.obi; if (!o) return '';
   const tl = [...o.t].length, al = [...o.a].length, H = o.st === 'sticker' ? 58 : 64, cap = o.lat ? 10.5 : 9.6;
+  const pos = `--ox:${o.x || 0}cqw;--or:${o.r || 0}deg`, lg = `<div class="ob-lg"><i style="--m:url(a/ob/lg-${o.lg}.png)"></i></div>`;
+  const top = `<div class="ob-top"><span>GWR-${String(i + 1).padStart(3, '0')}</span><span>¥${o.y}</span></div>`;
+  const ft = `<div class="ob-ft"><b class="ob-gw">GW RECORDS</b><span class="ob-g">${o.g}</span></div>`;
+  if (o.fill) { // poster belt: worn type stretched down the whole strip
+    const ts = o.st === 'panel' ? 10.6 : 12.2;
+    return `<div class="obi fill st-${o.st}" data-r="${i}" style="--oc:${o.c};--ok:${o.k};--ts:${ts}cqw;${pos}" aria-hidden="true">${top}
+    <div class="ob-main"><p class="ob-d${o.jp ? ' jp' : ''}"><span class="ob-a">${o.a}</span><span class="ob-dt">${esc(o.d)}</span></p>
+      <div class="ob-pn"><b class="ob-t${o.lat ? ' lat' : ''}">${o.t}</b></div></div>${lg}${ft}</div>`; }
   const W = (o.st === 'film' ? 7.4 : 10.6) - (o.st === 'panel' ? 1.8 : 0);
   let as = Math.min(3.3, 20 / al), ts = Math.min(cap, W, (H - 9 - al * as) / tl), two = ts < 6.4;
   if (two) { as = Math.min(2.6, (H - 6) / al); ts = Math.min(cap, (H - 6) / tl, W + 2.4 - (o.st === 'panel' ? .9 : 1) - as); }
   const A_ = `<span class="ob-a">${o.a}</span>`, out = two && o.st === 'panel';
-  return `<div class="obi st-${o.st}" style="--oc:${o.c};--ok:${o.k};--ts:${ts.toFixed(2)}cqw;--as:${as.toFixed(2)}cqw" aria-hidden="true">
-    <div class="ob-top"><span>GWR-${String(i + 1).padStart(3, '0')}</span><span>¥${o.y}</span></div>
-    <div class="ob-lg"><i style="--m:url(a/ob/lg-${o.lg}.png)"></i></div>
+  return `<div class="obi st-${o.st}" style="--oc:${o.c};--ok:${o.k};--ts:${ts.toFixed(2)}cqw;--as:${as.toFixed(2)}cqw;${pos}" aria-hidden="true">${top}${lg}
     <div class="ob-main">
       ${two ? (out ? `<div class="ob-ax">${A_}</div>` : '') : `<ul class="ob-tr">${o.tr.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`}
       <div class="ob-pn${two ? ' two' : ''}"><b class="ob-t${o.lat ? ' lat' : ''}">${o.t}</b>${out ? '' : '<i class="ob-sl"></i>' + A_}</div>
       <p class="ob-d${o.jp ? ' jp' : ''}">${esc(o.d)}</p>
-    </div>
-    <div class="ob-ft"><b class="ob-gw">GW RECORDS</b><span class="ob-g">${o.g}</span></div>
+    </div>${ft}
   </div>`; };
+/* stretch a poster belt's title to the full length of the strip; one ratio per record, shared by all its copies */
+const fitObis = () => { const K = {};
+  document.querySelectorAll('.obi.fill').forEach(ob => { if (K[ob.dataset.r] || !ob.offsetHeight) return;
+    const pn = ob.querySelector('.ob-pn'), t = ob.querySelector('.ob-t'), cs = getComputedStyle(pn);
+    const room = pn.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), nat = t.offsetHeight;
+    if (room > 0 && nat > 0) K[ob.dataset.r] = Math.max(.6, Math.min(2.4, room / nat)); });
+  document.querySelectorAll('.obi.fill').forEach(ob => { const k = K[ob.dataset.r]; if (k) ob.querySelector('.ob-t').style.setProperty('--sy', k.toFixed(3)); }); };
+setTimeout(() => { if (document.fonts) document.fonts.ready.then(() => { fitObis(); setTimeout(fitObis, 1200); }); else fitObis(); }, 0);
+addEventListener('resize', () => { clearTimeout(fitObis._t); fitObis._t = setTimeout(fitObis, 300); });
 const artOf = r => r.obi ? r.obi.art : r.cover;
 
 // flat list of every case, for prev / next
@@ -277,10 +291,14 @@ function media(m, k) {
 }
 function filmKey(m) { return m.y ? 'y:' + m.y + (m.start ? ':' + m.start : '') : 'v:' + m.v; }
 const SPK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="w1" d="M16 9.5a3.5 3.5 0 0 1 0 5"/><path class="w2" d="M18.5 7a7 7 0 0 1 0 10"/><path class="x" d="M16 9l5 6M21 9l-5 6"/></svg>';
+const PP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="pa" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/><path class="pl" d="M8 5.5v13l11-6.5z"/></svg>';
+const FS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="in" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="out" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
 function filmTile(m, span, cine) {
   const src = m.poster ? A(m.poster) : m.y ? `https://i.ytimg.com/vi/${m.y}/maxresdefault.jpg` : '';
   const poster = src ? `<img src="${src}" alt="" loading="lazy" decoding="async"${m.y && !m.poster ? ` onerror="this.onerror=null;this.src='https://i.ytimg.com/vi/${m.y}/hqdefault.jpg'"` : ''}>` : '';
-  return `<div class="m film ${span || 'f'}${cine ? ' cine' : ''}" data-live="${filmKey(m)}">${poster}${m.cap ? `<span class="m-cap">${esc(m.cap)}</span>` : ''}<button class="snd" type="button" aria-pressed="false" aria-label="Turn sound on for ${esc(m.cap || 'this film')}">${SPK}<span>Sound on</span></button></div>`;
+  return `<div class="m film ${span || 'f'}${cine ? ' cine' : ''}" data-live="${filmKey(m)}">${poster}${m.cap ? `<span class="m-cap">${esc(m.cap)}</span>` : ''}<div class="fc"><i class="fc-tap"></i><i class="fc-fl" aria-hidden="true"></i>
+    <div class="fc-row"><button class="fc-pp" type="button" aria-label="Pause">${PP}</button><div class="fc-bar" role="slider" aria-label="Seek" aria-valuemin="0" aria-valuemax="100" tabindex="0"><i class="fc-buf"></i><i class="fc-now"></i></div><span class="fc-t">0:00</span>
+    <button class="snd" type="button" aria-pressed="false" aria-label="Turn sound on for ${esc(m.cap || 'this film')}">${SPK}<span>Sound on</span></button><button class="fc-fs" type="button" aria-label="Full screen">${FS}</button></div></div></div>`;
 }
 const embedURL = (key, sound) => {
   const [k, id, st] = key.split(':');
@@ -395,7 +413,8 @@ const pauseLoops = () => zine.querySelectorAll('video').forEach(v => v.pause());
 function mountFilm(el, sound) {
   let f = el.querySelector('iframe'); if (f) f.remove();
   f = document.createElement('iframe'); f.src = embedURL(el.dataset.live, sound); f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.title = 'Film'; f.tabIndex = -1;
-  f.onload = () => setTimeout(() => { el.classList.add('live'); if (el.classList.contains('sound')) ytCmd(f, true); }, 600); el.appendChild(f); return f;
+  f.onload = () => { listen(f); setTimeout(() => { el.classList.add('live'); if (el.classList.contains('sound')) ytCmd(f, true); if (el.classList.contains('paused')) cmd(el, 'pause'); }, 600); };
+  el.appendChild(f); return f;
 }
 const ytPost = (f, func, args = []) => { try { f.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*'); } catch (_) {} };
 function ytCmd(f, on) { if (on) { ytPost(f, 'unMute'); ytPost(f, 'setVolume', [100]); ytPost(f, 'playVideo'); } else ytPost(f, 'mute'); ytPost(f, 'unloadModule', ['captions']); ytPost(f, 'unloadModule', ['cc']); }
@@ -407,6 +426,84 @@ function setSound(el, on) {
   if (!f) { mountFilm(el, on); return; }
   ytCmd(f, on);
 }
+/* ---- player controls: tap to pause/play, double-tap the sides to skip 10s, a thin progress bar
+   you can scrub, and full screen (a fixed overlay where the browser can't do it, like iPhone). */
+const PS = new WeakMap(); // iframe window -> state
+function st(el) { const f = el && el.querySelector('iframe'); return f && PS.get(f.contentWindow); }
+function listen(f) {
+  const s = { el: f.parentNode, t: 0, d: 0, at: performance.now(), on: true, v: f.src.includes('vimeo') }; PS.set(f.contentWindow, s);
+  const post = o => { try { f.contentWindow.postMessage(JSON.stringify(o), '*'); } catch (_) {} };
+  if (s.v) ['timeupdate', 'play', 'pause'].forEach(e => post({ method: 'addEventListener', value: e }));
+  else { post({ event: 'listening', id: 1, channel: 'widget' }); setTimeout(() => post({ event: 'listening', id: 1, channel: 'widget' }), 900); }
+}
+addEventListener('message', e => {
+  if (!/youtube|vimeo/.test(e.origin)) return; const s = PS.get(e.source); if (!s) return;
+  let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (_) { return; }
+  if (s.v) { if (d.event === 'timeupdate' && d.data) { s.t = d.data.seconds; s.d = d.data.duration; s.at = performance.now(); } if (d.event === 'play') s.on = true; if (d.event === 'pause') s.on = false; }
+  else if (d.info) { const i = d.info; if (typeof i.currentTime === 'number') { s.t = i.currentTime; s.at = performance.now(); } if (i.duration) s.d = i.duration; if (typeof i.playerState === 'number') s.on = i.playerState === 1 || i.playerState === 3; }
+  paintFilm(s.el);
+});
+const now = s => s.t + (s.on ? (performance.now() - s.at) / 1000 : 0);
+const mmss = x => { x = Math.max(0, Math.floor(x || 0)); return Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0'); };
+function paintFilm(el) {
+  const s = st(el); if (!s) return; const p = s.d ? Math.min(1, now(s) / s.d) : 0;
+  el.style.setProperty('--fp', p.toFixed(4)); el.classList.toggle('paused', !s.on);
+  const pp = el.querySelector('.fc-pp'); if (pp) pp.setAttribute('aria-label', s.on ? 'Pause' : 'Play');
+  const t = el.querySelector('.fc-t'); if (t) t.textContent = s.d ? `${mmss(now(s))} / ${mmss(s.d)}` : '';
+}
+(function tick() { document.querySelectorAll('.m.film.live').forEach(paintFilm); requestAnimationFrame(tick); })();
+function cmd(el, what, x) {
+  const f = el.querySelector('iframe'), s = st(el); if (!f) return;
+  const post = o => { try { f.contentWindow.postMessage(JSON.stringify(o), '*'); } catch (_) {} };
+  if (what === 'seek') { const to = Math.max(0, s && s.d ? Math.min(s.d - .5, x) : x); if (s) { s.t = to; s.at = performance.now(); }
+    return s && s.v ? post({ method: 'setCurrentTime', value: to }) : ytPost(f, 'seekTo', [to, true]); }
+  const on = what === 'play'; if (s) { s.t = now(s); s.at = performance.now(); s.on = on; }
+  el.classList.toggle('paused', !on);
+  if (s && s.v) post({ method: on ? 'play' : 'pause' }); else ytPost(f, on ? 'playVideo' : 'pauseVideo');
+}
+function flash(el, txt, side) { const fl = el.querySelector('.fc-fl'); if (!fl) return; fl.textContent = txt; fl.dataset.side = side || 'c'; fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go'); }
+function wake(el) { el.classList.add('awake'); clearTimeout(el._wk); el._wk = setTimeout(() => el.classList.remove('awake'), 2600); }
+function togglePlay(el) { if (!el.querySelector('iframe')) { el.classList.remove('paused'); mountFilm(el, el.classList.contains('sound')); return; }
+  const s = st(el), on = s ? !s.on : el.classList.contains('paused'); cmd(el, on ? 'play' : 'pause'); flash(el, on ? '▶' : '❚❚'); }
+function skip(el, dir) { const s = st(el); if (!s) return; cmd(el, 'seek', now(s) + dir * 10); flash(el, (dir > 0 ? '+' : '−') + '10s', dir > 0 ? 'r' : 'l'); }
+function fullFilm(el) {
+  const d = document, isFs = d.fullscreenElement === el || d.webkitFullscreenElement === el || el.classList.contains('fs');
+  if (isFs) { if (el.classList.contains('fs')) fakeFs(el, false); else (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+  const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (req) { const p = req.call(el); if (p && p.catch) p.catch(() => fakeFs(el, true)); try { screen.orientation.lock('landscape').catch(() => {}); } catch (_) {} }
+  else fakeFs(el, true);
+}
+/* iPhone has no element full screen: pin the tile over everything, lifting any transformed ancestor
+   that would trap a fixed element */
+function fakeFs(el, on) {
+  el.classList.toggle('fs', on); document.documentElement.classList.toggle('film-fs', on);
+  if (on) { el._lift = []; for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) { const c = getComputedStyle(a);
+      if (c.transform !== 'none' || c.filter !== 'none' || c.contain !== 'none' || c.willChange !== 'auto' || c.perspective !== 'none' || c.containerType !== 'normal') {
+        el._lift.push([a, a.getAttribute('style')]); [['transform', 'none'], ['filter', 'none'], ['contain', 'none'], ['will-change', 'auto'], ['perspective', 'none'], ['container-type', 'normal'], ['animation', 'none']].forEach(([k, v]) => a.style.setProperty(k, v, 'important')); } } }
+  else (el._lift || []).forEach(([a, st]) => st == null ? a.removeAttribute('style') : a.setAttribute('style', st));
+}
+addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.m.film.fs').forEach(el => fakeFs(el, false)); });
+/* taps on the picture: one tap plays/pauses, two quick taps on a side skip */
+let lastTap = { t: 0, el: null, x: 0 };
+function filmTap(el, e) {
+  wake(el); const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, t = performance.now();
+  if (lastTap.el === el && t - lastTap.t < 300) { clearTimeout(lastTap.tm); lastTap = { t: 0, el: null };
+    if (x > .62) skip(el, 1); else if (x < .38) skip(el, -1); else fullFilm(el); return; }
+  lastTap = { t, el, x, tm: setTimeout(() => { lastTap = { t: 0, el: null }; togglePlay(el); }, 260) };
+}
+let scrub = null;
+function seekAt(el, e) { const b = el.querySelector('.fc-bar').getBoundingClientRect(), s = st(el); if (!s || !s.d) return;
+  const p = Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)); el.style.setProperty('--fp', p); cmd(el, 'seek', p * s.d); }
+document.addEventListener('pointerdown', e => { const bar = e.target.closest('.m.film .fc-bar'); if (!bar) return; const el = bar.closest('.m.film'); scrub = el; wake(el); seekAt(el, e); e.preventDefault(); });
+document.addEventListener('pointermove', e => { if (scrub) { wake(scrub); seekAt(scrub, e); } });
+document.addEventListener('pointerup', () => { scrub = null; });
+document.addEventListener('click', e => { const el = e.target.closest('.m.film'); if (!el || el.classList.contains('still') || e.target.closest('.snd')) return;
+  if (e.target.closest('.fc-pp')) { wake(el); return togglePlay(el); }
+  if (e.target.closest('.fc-fs')) { wake(el); return fullFilm(el); }
+  if (e.target.closest('.fc-bar')) return;
+  if (e.target.closest('.fc-tap, .fc')) filmTap(el, e); });
+document.addEventListener('mousemove', e => { const el = e.target.closest && e.target.closest('.m.film'); if (el) wake(el); }, { passive: true });
+
 function toggleSound(el) { const on = !el.classList.contains('sound'); zine.querySelectorAll('.m.film.sound').forEach(x => { if (x !== el) setSound(x, false); }); setSound(el, on); radio.duck(!!zine.querySelector('.m.film.sound')); }
 
 /* clicks inside the case */
@@ -472,7 +569,8 @@ function openAbout() {
     <section class="ab-sec"><h3>Random facts (in his own words)</h3><div class="facts">${FACTS.map(([s, b, p]) => `<article class="fact"><img src="a/${s}" alt="" loading="lazy"><div><b>${b}</b><p>${p}</p></div></article>`).join('')}</div></section>
     <section class="ab-sec"><h3>Experience</h3><ol class="cv">${CV.map(([y, b, e]) => `<li><span>${y}</span><b>${b}</b><em>${e}</em></li>`).join('')}</ol></section>
     <section class="ab-sec"><h3>Accolades</h3><ol class="cv">${ACC.map(([y, b, e]) => `<li><span>${y}</span><b>${b}</b><em>${e}</em></li>`).join('')}</ol></section>
-    <section class="ab-sec"><h3>Education</h3><ol class="cv"><li><span>FA2012–SP2015</span><b>ArtCenter College of Design</b><em>BFA Advertising, with honors · Pasadena, CA</em></li><li><span>FA2010–SU2012</span><b>Otis College of Art &amp; Design</b><em>Communication Arts · Los Angeles, CA</em></li></ol></section></div>`; }
+    <section class="ab-sec"><h3>Education</h3><ol class="cv"><li><span>FA2012–SP2015</span><b>ArtCenter College of Design</b><em>BFA Advertising, with honors · Pasadena, CA</em></li><li><span>FA2010–SU2012</span><b>Otis College of Art &amp; Design</b><em>Communication Arts · Los Angeles, CA</em></li></ol></section>
+    <section class="ab-sec"><h3>GW Radio credits</h3><ol class="cv">${RADIO.map((t, k) => `<li><span>${esc(R[k] ? R[k].brand : '')}</span><b>${esc(t[0])}</b><em>${esc(t[1])} · ${t[2]} · Free Music Archive</em></li>`).join('')}</ol></section></div>`; }
   ab.hidden = false; ab.scrollTop = 0; setPill('about');
 }
 
@@ -536,20 +634,27 @@ $('#shelves').addEventListener('pointerover', e => { const b = e.target.closest(
 $('#shelves').addEventListener('pointerleave', () => setAmb(AMB0));
 
 /* ======================================================= GW RADIO
-   A quiet station per record: CC0 tracks by HoliznaCC0, streamed from the Free Music Archive.
-   Starts on the first tap (browsers block sound before that), crossfades as you move between
-   projects, ducks when a film's sound is on, and remembers if you muted it. */
+   A quiet station per record, each in the genre of its project: singing bowls for Panté, city pop
+   for Ichigo, hip hop for TLKS, and so on. CC0 and CC BY tracks streamed from the Free Music
+   Archive, credited in the control's tooltip and on the About page. Starts on the first tap
+   (browsers block sound before that), crossfades as you move between projects, ducks when a
+   film's sound is on, and remembers if you muted it. [title, artist, licence, file, level] */
 const FMA = 'https://files.freemusicarchive.org/storage-freemusicarchive-org/tracks/';
 const RADIO = [
-  ['Fire Place', 'qUQGTyL3bMTaIVqsuZ3dUS2u2ep2ZmVr86sWwZ0j'], ['Spring At Last', 'b0wvuRWG2uKSphPOe6tm0WdUzgyEwB9LMTjeVGie'],
-  ['Sense Of Purpose', '4CDzyuvIsN3ewnoz7fj8aVy3UkqK5lcIDuuZlflA'], ['Hooptie With The Windows Down', 'St1iQIVKqpwhbOQztN0hdX0g3oF6uMZ6fUhBBnNd'],
-  ['Moving Forward', 'IdkCbTfdqqPvA5UK4myb5qLVuLFjX3JKUUuNxcZT'], ['Comfort Game 1', '662zS7xARjpO2oCvK0HLvb7GyHMVyiDCiUz39HfA'],
-  ['Love', 'fKKauEU14QQbWCLTx7vVsSqQ2ddeFeVC6r4WFXgA'], ['Sunny Afternoon', '4xpmnGFnZt7r0oFk8dtBZz851nJ8knIxI9oL9dfn']];
+  ['Tibetan Bowl Breathing Meditation Mix', 'Alex Morgan', 'CC BY 4.0', '1eIhsMFpI17JLqaOlu9A0BPJaxadsSW1dkbu0Sy9', .9],
+  ['Tokyo Night Walk', 'Alex Morgan', 'CC BY 4.0', 'Anz40vwOd61fHag3truFLPIPU3a559uYQ3MsfBf0', .8],
+  ['Bright Dawns', 'Ketsa', 'CC BY 4.0', 'n9b9eZ2hI6CgwhM6Bixqrzf2nK4XdyNGZNKs9Zm1', .95],
+  ['Nicotine', 'Ketsa', 'CC BY 4.0', 'KhFoMpBjnACWMcBBgW3Ftlj7Y6BkiDnt7zK0Hnyh', .95],
+  ['Confidence', 'Ketsa', 'CC BY-SA 4.0', '9G9TSNlc9hZx7g0wFnyVaIjx0FimRgrvY2j7f3fA', 1.25],
+  ['Passing Time', 'Purrple Cat', 'CC BY 4.0', 'RFAPjxFdy4NcHIhpachPtfesy9H65qV5P3reAkE4', 1],
+  ['Pop City', 'Komiku', 'CC0', 'rHag2n5asnsKq7wtlIIgmthyjjgRytATpuRAxLia', 1.3],
+  ['Pantheon', 'HoliznaCC0', 'CC0', '15yiCDxLujj0mWw7LZHHsSxb33E1qfdAHyzoTqPB', 1.05]];
+window.__RADIO = RADIO;
 const radio = (() => {
   const VOL = .32, btn = $('#radio'), name = $('#radioT');
   const decks = [new Audio(), new Audio()]; decks.forEach(a => { a.loop = true; a.preload = 'none'; a.volume = 0; a.crossOrigin = null; });
   let live = 0, ch = -1, started = false, duck = false, muted = (() => { try { return localStorage.getItem('gwRadio') === 'off'; } catch (_) { return false; } })(), want = 0, tmr = 0;
-  const level = () => (muted || duck || !started) ? 0 : VOL;
+  const level = () => (muted || duck || !started) ? 0 : Math.min(1, VOL * (RADIO[ch] ? RADIO[ch][4] : 1));
   function ramp(a, to, ms = 1400) {
     const from = a.volume, t0 = performance.now(); cancelAnimationFrame(a._r);
     const st = t => { const k = Math.min(1, (t - t0) / ms); a.volume = Math.max(0, Math.min(1, from + (to - from) * k)); if (k < 1) a._r = requestAnimationFrame(st); else if (to === 0) a.pause(); };
@@ -560,9 +665,9 @@ const radio = (() => {
     clearTimeout(tmr); tmr = setTimeout(() => {
       if (want === ch) return; ch = want;
       const out = decks[live], inn = decks[live ^ 1]; live ^= 1;
-      inn.src = FMA + RADIO[ch][1] + '.mp3'; inn.currentTime = 0; inn.volume = 0;
+      inn.src = FMA + RADIO[ch][3] + '.mp3'; inn.currentTime = 0; inn.volume = 0;
       ramp(out, 0); if (level() > 0) ramp(inn, level());
-      name.textContent = RADIO[ch][0]; btn.title = `GW Radio · ${RADIO[ch][0]} · HoliznaCC0 (CC0)`;
+      name.textContent = `${RADIO[ch][0]}, ${RADIO[ch][1]}`; btn.title = `GW Radio · ${RADIO[ch][0]} by ${RADIO[ch][1]} (${RADIO[ch][2]}) via Free Music Archive`;
     }, started ? 650 : 0);
   }
   function paint() { btn.classList.toggle('on', started && !muted); btn.setAttribute('aria-pressed', String(!muted && started)); btn.setAttribute('aria-label', muted || !started ? 'Turn GW Radio on' : 'Mute GW Radio'); }
